@@ -1,0 +1,11 @@
+{
+  "name": "周迹",
+  "short_name": "周迹",
+  "description": "提前计划、如实记录、轻松复盘",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fc",
+  "theme_color": "#263d76"
+}
