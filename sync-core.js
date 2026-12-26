@@ -20,8 +20,8 @@ function capture(input,db,idFactory){const state=clone(input||initialState(db)),
  const keys=new Set([...Object.keys(state.known),...current.keys()]);keys.forEach(key=>{const item=current.get(key),before=state.known[key],nextHash=item?hash(item.payload):'';if(before&&before.hash===nextHash&&before.deleted===!item)return;
   const split=key.indexOf(':'),entityType=item?.entityType||key.slice(0,split),entityId=item?.entityId||key.slice(split+1),existing=state.outbox.find(op=>op.entityType===entityType&&op.entityId===entityId);
   const conflict=state.conflicts.find(value=>value.entityType===entityType&&value.entityId===entityId),editedAfterConflict=conflict&&(item?!equivalent(entityType,item.payload,conflict.localPayload):conflict.localPayload!==null);if(editedAfterConflict){state.conflicts=state.conflicts.filter(value=>value!==conflict);if(before)before.version=Number(conflict.remoteVersion)||0}
-  const change={opId:existing?.opId||String(makeId()),entityType,entityId,baseVersion:existing?.baseVersion??before?.version??0,payload:item?item.payload:null,deleted:!item};
-  if(existing)Object.assign(existing,change);else state.outbox.push(change);state.known[key]={hash:nextHash,version:before?.version||0,deleted:!item};
+  const change={opId:existing&&!existing.sent?existing.opId:String(makeId()),entityType,entityId,baseVersion:existing?.baseVersion??before?.version??0,payload:item?item.payload:null,deleted:!item};
+  if(existing)Object.assign(existing,change,{sent:false});else state.outbox.push(change);state.known[key]={hash:nextHash,version:before?.version||0,deleted:!item};
  });return state}
 function put(db,type,id,payload,deleted){const remove=(list)=>list.filter(item=>String(item.id)!==String(id));if(type==='category'){db.categories=remove(db.categories||[]);if(!deleted)db.categories.push(clone(payload));db.categories.sort((a,b)=>(a.order||0)-(b.order||0));db.categories.forEach(x=>delete x.order)}
  else if(type==='entry'){db.entries=remove(db.entries||[]);if(!deleted)db.entries.push(clone(payload))}
@@ -30,6 +30,9 @@ function put(db,type,id,payload,deleted){const remove=(list)=>list.filter(item=>
  else if(type==='someday'||type==='errand'){const name=type==='someday'?'someday':'errands';db.checklists=db.checklists||{someday:[],errands:[]};db.checklists[name]=remove(db.checklists[name]||[]);if(!deleted)db.checklists[name].push(clone(payload));db.checklists[name].sort((a,b)=>(a.order||0)-(b.order||0));db.checklists[name].forEach((x,i)=>x.order=i)}
  else if(type==='work'){db.workItems=remove(db.workItems||[]);if(!deleted)db.workItems.push(clone(payload))}return db}
 function applyRemote(input,sourceDb,rows){const state=clone(input),db=clone(sourceDb);state.conflicts=state.conflicts||[];state.known=state.known||{};(rows||[]).forEach(row=>{const type=row.entity_type,id=String(row.entity_id),key=`${type}:${id}`,pending=(state.outbox||[]).find(op=>op.entityType===type&&op.entityId===id),unresolved=state.conflicts.find(c=>c.entityType===type&&c.entityId===id),deleted=!!row.deleted_at;
+ // A delayed page or replay must never roll back a newer edit or tombstone.
+ const version=Math.max(state.known[key]?.version||0,unresolved?.remoteVersion||0);
+ if(Number(row.version)<version)return;
  if(pending&&((deleted&&pending.deleted)||(!deleted&&!pending.deleted&&equivalent(type,pending.payload,row.payload)))){state.known[key]={hash:deleted?'':hash(pending.payload),version:Number(row.version)||0,deleted};return}
  if(pending){const duplicate=state.conflicts.some(c=>c.entityType===type&&c.entityId===id&&c.remoteVersion===row.version);if(!duplicate)state.conflicts.push({id:`conflict-${Date.now()}-${state.conflicts.length}`,entityType:type,entityId:id,localPayload:clone(pending.payload),remotePayload:clone(row.payload),remoteDeleted:deleted,remoteVersion:Number(row.version)||0,createdAt:new Date().toISOString()});return}
  if(unresolved){unresolved.remotePayload=clone(row.payload);unresolved.remoteDeleted=deleted;unresolved.remoteVersion=Number(row.version)||0;state.known[key]={...(state.known[key]||{}),version:Number(row.version)||0};return}
