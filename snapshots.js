@@ -46,6 +46,7 @@ const ZhoujiSnapshots = (() => {
     const json = JSON.stringify(data);
     if (json.length > 12 * 1024 * 1024) throw Error('快照过大，请手动备份');
     await transact((store, records, scope) => {
+      prune(store, records);
       const key = [scope, kind, kind === 'daily' ? day : time];
       const previous = records.filter(record => record.kind === kind);
       if (kind === 'daily' && previous.some(record => record.day === day)) return;
@@ -53,5 +54,31 @@ const ZhoujiSnapshots = (() => {
       for (const old of previous.slice(kind === 'daily' ? 6 : 1)) store.delete(old.key);
     });
   }
-  return { save, list: () => transact() };
+  const lifetime = 30 * 86400000;
+  function prune(store, records) {
+    for (const record of records) {
+      if (record.kind === 'trash' && Date.parse(record.time) <= Date.now() - lifetime) store.delete(record.key);
+    }
+  }
+  async function remember(data) {
+    const time = new Date().toISOString();
+    const record = { kind:'trash', owner:owner(), time, json:JSON.stringify(data) };
+    record.key = [record.owner, 'trash', time, data.type, data.item.id];
+    await transact((store, records) => {
+      prune(store, records);
+      store.put(record);
+    });
+    return record;
+  }
+  async function trash() {
+    return (await transact(prune)).filter(record => record.kind === 'trash' && Date.parse(record.time) > Date.now() - lifetime);
+  }
+  function forget(record) {
+    if (record.owner !== owner()) throw Error('账号已变化');
+    return transact(store => store.delete(record.key));
+  }
+  async function list() {
+    return (await transact()).filter(record => record.kind !== 'trash');
+  }
+  return { save, list, remember, trash, forget, owner };
 })();

@@ -597,7 +597,10 @@ body.week-page .wrap{height:100vh;height:100dvh;min-height:600px;padding:max(4px
 .v58-work-form{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain}
 .v58-work-form :is(input,select){min-width:0;font-size:16px}
 .list-page .check-meta{overflow-wrap:anywhere}
-.snapshot-row{width:100%;white-space:normal;height:auto;text-align:left;line-height:1.6;padding:8px;margin:4px 0}
+.safety pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:25vh;overflow:auto;background:#f3f6fb;padding:8px}
+.safety summary{padding:12px 0;cursor:pointer;overflow-wrap:anywhere}
+.safety .btn{margin:5px 0}
+.snapshot-row{overflow-wrap:anywhere;width:100%;white-space:normal;height:auto;text-align:left;line-height:1.6;padding:8px;margin:4px 0}
 .list-page .v58-action-more .check-actions{max-width:min(280px,79vw);flex-wrap:wrap}
 .list-page .v58-action-more .check-actions button{min-height:36px;min-width:36px}
 .list-page .check-item{padding:5px 12px;gap:8px;min-height:49px}
@@ -738,8 +741,39 @@ function color(s){return /^#[0-9a-fA-F]{6}$/.test(s)?s:'#8394a5'}
 function validTime(s){return typeof s==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s)}
 function validDuration(n){const x=Number(n);return Number.isFinite(x)?Math.max(0,Math.min(1440,Math.round(x))):0}
 function validDate(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const t=new Date(d+'T12:00:00');return !isNaN(t)&&iso(t)===d}
-function updateNativeReminders(){if(window.ZhoujiReminders)window.ZhoujiReminders.update(JSON.stringify(db.workItems||[]))}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));syncRuntime?.capture(db);updateNativeReminders();if(memoryOnly){memoryOnly=false;toast('本地保存已恢复')}}catch(e){memoryOnly=true;toast('⚠️ 当前浏览器无法保存数据，请立即导出 JSON 备份')}}
+function updateNativeReminders(){
+ if(window.ZhoujiReminders)window.ZhoujiReminders.update(JSON.stringify(db.workItems.map(({id,title,time,due,completed})=>({id,title,time,due,completed}))));
+}
+function reminderInfo(){
+ const native=window.ZhoujiReminders;
+ if(!native?.allowed)return '';
+ return `<p class="helper">${native.allowed()?'系统通知已允许':'请开启通知并检查工作事项通知通道'} · ${native.exact()?'可精确调度':'普通闹钟可能延迟'}${native.restricted()?' · 后台受限':''}${native.invalid()?' · 提醒数据异常':''}</p>
+ <div class="sync-actions"><button class="btn" data-action="test-reminder">测试提醒</button><button class="btn" data-action="notification-settings">通知设置</button>
+ ${native.exact()?'':'<button class="btn" data-action="alarm-settings">允许精确闹钟</button>'}</div>
+ <p class="helper">小米澎湃 OS 请检查周迹的后台自启动和省电限制。强行停止后请重新打开周迹。</p>`;
+}
+window.addEventListener('focus',()=>{
+ const info=document.getElementById('reminder-info');
+ if(info)info.innerHTML=reminderInfo();
+});
+function save(){
+ try{
+  localStorage.setItem('zhouji-write-pending','1');
+  localStorage.setItem(KEY,JSON.stringify(db));
+  syncRuntime?.capture(db);
+  localStorage.removeItem('zhouji-write-pending');
+  memoryOnly=false;
+  updateNativeReminders();
+  return true;
+ }catch{
+  memoryOnly=true;
+  toast('保存失败');
+  return false;
+ }
+}
+window.addEventListener('beforeunload',event=>{
+ if(memoryOnly){event.preventDefault();event.returnValue=''}
+});
 function uid(){return'j'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 function iso(d){const t=new Date(d);return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
 function parseDate(s){return new Date(s+'T12:00:00')}
@@ -764,7 +798,7 @@ function catOptions(selected){return db.categories.map(c=>`<option value="${esca
 function dur(n){const m=Number(n)||0;if(m===0)return'0分钟';return m>=60?`${Math.floor(m/60)}小时${m%60?`${m%60}分`:''}`:`${m}分钟`}
 function miniDur(n){const m=Number(n)||0;return m>=60?`${Math.floor(m/60)}时${m%60?m%60+'分':''}`:`${m}分`}
 function toast(msg){if(memoryOnly)msg='本地保存受限，请立即导出 JSON 备份';const t=document.getElementById('toast-root');t.innerHTML=`<div class="toast" role="status">${escapeHtml(msg)}</div>`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.innerHTML='',2800)}
-function render(){document.body.classList.toggle("week-page",page==="week");document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const root=document.getElementById('content');root.innerHTML=page==='week'?renderWeek():page==='stats'?renderStats():page==='settings'?renderSettings()+renderSyncPanel():page==='work'?renderWork():renderChecklist(page);if(page==='settings'&&window.ZhoujiReminders){root.insertAdjacentHTML('beforeend',`<section class="paper panel-pad sync-panel"><h2 class="section-title">工作事项通知</h2><label><input type="checkbox" id="work-notifications" ${window.ZhoujiReminders.enabled()?'checked':''}> 开启到点通知</label><p class="helper">仅设置具体时间的工作事项会发送安卓系统通知；系统省电可能造成延迟。</p></section>`)}}
+function render(){document.body.classList.toggle("week-page",page==="week");document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const root=document.getElementById('content');root.innerHTML=page==='week'?renderWeek():page==='stats'?renderStats():page==='settings'?renderSettings()+renderSyncPanel():page==='work'?renderWork():renderChecklist(page);if(page==='settings'&&window.ZhoujiReminders){root.insertAdjacentHTML('beforeend',`<section class="paper panel-pad sync-panel"><h2 class="section-title">工作事项通知</h2><label><input type="checkbox" id="work-notifications" ${window.ZhoujiReminders.enabled()?'checked':''}> 开启到点通知</label><p class="helper">仅设置具体时间的工作事项会发送安卓系统通知；系统省电可能造成延迟。</p><div id="reminder-info">${reminderInfo()}</div></section>`)}}
 function workRule(kind,due,raw){if(kind==='weekly')return{kind,weekday:Number(raw)};if(kind==='monthly')return{kind,day:Number(raw)};if(kind==='yearly'){const parts=due.split('-').map(Number);return{kind,month:parts[1],day:parts[2]}}return{kind}}
 // Only the entry owns the link. Never advance an occurrence on render or pull.
 function cleanLink(l){
@@ -917,18 +951,122 @@ function copyPrevious(){
  if(!rows.length)return toast('上一周没有计划');
  if(confirm('复制上周计划到当前周？保留已有日程并跳过相同计划。'))copyPlans(rows);
 }
-function removeEntry(e){
- db.entries=db.entries.filter(x=>x.id!==e.id);save();closeModal();render();
- toast('日程已删除');
- const undo=document.createElement('button');undo.className='undo6';undo.textContent='撤销';
+const entityNames={entry:'日程',work:'工作',someday:'兴趣',errand:'生活',category:'分类',block:'不可用时段',off_day:'休息日'};
+function collection(type){
+ if(type==='entry')return db.entries;
+ if(type==='work')return db.workItems;
+ return db.checklists[type];
+}
+function recordName(item){
+ return item.title||item.name||[item.date,SLOT_NAMES[item.slot],catById((item.plan||item.actual)?.categoryId)?.name].filter(Boolean).join(' ');
+}
+async function recycle(type,item){
+ const list=collection(type),index=list.indexOf(item);
+ if(index<0||memoryOnly)return toast('本地数据已变化，请重试');
+ const original=JSON.stringify(db);
+ const links=db.entries.filter(e=>e.link?.type===type&&e.link.id===item.id);
+ let record;
+ try{
+  record=await ZhoujiSnapshots.remember({type,item,index,links});
+  if(original!==JSON.stringify(db)){
+   await ZhoujiSnapshots.forget(record);
+   return toast('数据已更新，请重新删除');
+  }
+ }catch{return toast('回收站写入失败，已取消删除')}
+ if(type!=='entry')detach(type,item.id);
+ if(type==='entry'||type==='work')collection(type).splice(index,1);
+ else db=ZhoujiLists.remove(db,type,item.id);
+ const saved=save();
+ closeModal();render();
+ if(!saved)return;
+ toast('已移入本机回收站');
+ const undo=document.createElement('button');
+ undo.className='undo6';undo.textContent='撤销';
  document.querySelector('#toast-root .toast').append(' ',undo);
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>undo.parentNode?.remove(),6000);
- undo.onclick=()=>{
-  undo.disabled=true;undo.onclick=null;
-  if(db.entries.some(x=>x.id===e.id))return toast('日程已存在');
-  const restored={...e,id:e.link&&origin(e.link)?.frequency==='free'?e.id:uid()};
-  if(e.link&&(!origin(e.link)||db.entries.some(row=>row.link?.type===e.link.type&&row.link.id===e.link.id&&row.link.period===e.link.period)))delete restored.link;
-  db.entries.push(restored);save();render();toast('已恢复日程');
+ undo.onclick=()=>{undo.disabled=true;restoreDeleted(record)};
+}
+function removeEntry(e){return recycle('entry',e)}
+async function restoreDeleted(record){
+ if(record.owner!==ZhoujiSnapshots.owner()||Date.parse(record.time)<=Date.now()-30*86400000)return toast('记录已过期或账号已变化');
+ const {type,item,index,links}=JSON.parse(record.json);
+ const list=collection(type);
+ if(list.some(row=>row.id===item.id))return toast('同一记录已存在，已避免重复恢复');
+ if(type==='entry'){
+  if([item.actual,item.plan].some(seg=>seg&&!db.categories.some(c=>c.id===seg.categoryId)))return toast('原分类已删除，无法安全恢复');
+  if(item.link&&(!origin(item.link)||db.entries.some(e=>e.link?.type===item.link.type&&e.link.id===item.link.id&&e.link.period===item.link.period)))delete item.link;
+ }
+ list.splice(index,0,item);
+ if(type==='someday'||type==='errands')list.forEach((row,i)=>row.order=i);
+ for(const old of links){
+  const current=db.entries.find(e=>e.id===old.id);
+  const {link,...detached}=old;
+  if(current&&!current.link&&JSON.stringify(current)===JSON.stringify(detached))current.link=link;
+ }
+ const saved=save();
+ closeModal();render();
+ if(!saved)return;
+ try{await ZhoujiSnapshots.forget(record);toast('已恢复')}
+ catch{toast('已恢复，回收站副本未清理')}
+}
+function panel(title,html){
+ const root=document.getElementById('modal-root');
+ root.innerHTML=`<div class="overlay"><div class="v58-work-form safety" role="dialog"><h2>${title}</h2>${html}<button class="btn" data-action="close-modal">关闭</button></div></div>`;
+ return root;
+}
+async function showTrash(){
+ const records=await ZhoujiSnapshots.trash();
+ const root=panel('本机回收站','<p class="helper">保留 30 天。恢复后会参与同步，已修改的关联日程保留现状。</p>'+records.map((record,i)=>{
+  const {type,item}=JSON.parse(record.json);
+  return `<button class="btn snapshot-row" data-restore="${i}">${entityNames[type]||'生活'} · ${escapeHtml(recordName(item))}<br>${new Date(record.time).toLocaleString()} · 恢复</button>`;
+ }).join(''));
+ for(const button of root.querySelectorAll('[data-restore]'))button.onclick=()=>{
+  if(confirm('恢复这条记录及其历史？'))restoreDeleted(records[Number(button.dataset.restore)]);
+ };
+}
+function storageInfo(){
+ let units=0;
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  units+=key.length+(localStorage.getItem(key)||'').length;
+ }
+ const warning=units>4*1024*1024||memoryOnly;
+ return `<p class="${warning?'sync-error':'helper'}">本地存储约 ${(units/1048576).toFixed(2)} 百万字符（含同步队列，不含独立快照）。${warning?'空间紧张或保存受限，请立即导出 JSON，暂停大批量导入。':''}</p>`;
+}
+function conflictView(value){
+ if(!value)return '已删除';
+ return escapeHtml(JSON.stringify(value,null,2));
+}
+function showHealth(){
+ const conflicts=syncRuntime.conflicts(),status=syncRuntime.status();
+ const root=panel('同步与存储',`
+  <p>待上传 ${status.pending} · 待处理冲突 ${conflicts.length}</p>
+  <p class="helper">上次同步成功 · ${status.lastSyncAt?new Date(status.lastSyncAt).toLocaleString():'暂无'}</p>
+  ${storageInfo()}
+  <button class="btn" id="compare-cloud" ${!status.signedIn||!status.online||status.busy?'disabled':''}>只读核对云端</button>
+  <p class="helper" id="compare-result">登录并联网后可核对当前记录。差异可能包含尚未同步的修改。</p>
+  ${conflicts.map((c,i)=>`<details><summary>${entityNames[c.entityType]} · ${escapeHtml(recordName(c.localPayload||c.remotePayload||{}))}</summary>
+   本机<pre>${conflictView(c.localPayload)}</pre>云端<pre>${conflictView(c.remoteDeleted?null:c.remotePayload)}</pre>
+   <button class="btn" data-choice="local" data-index="${i}">保留本机</button>
+   <button class="btn" data-choice="remote" data-index="${i}">采用云端</button></details>`).join('')}`);
+ root.querySelector('#compare-cloud').onclick=async event=>{
+  const button=event.target,result=root.querySelector('#compare-result');
+  button.disabled=true;result.textContent='正在核对…';
+  try{
+   const counts=await syncRuntime.diagnose();
+   result.textContent=`仅本机 ${counts.onlyLocal} · 仅云端 ${counts.onlyCloud} · 内容不同 ${counts.changed} · 异常 ${counts.invalid}`;
+  }catch(error){result.textContent=error.message}
+  finally{button.disabled=false}
+ };
+ for(const button of root.querySelectorAll('[data-choice]'))button.onclick=async()=>{
+  const conflict=conflicts[Number(button.dataset.index)],choice=button.dataset.choice;
+  if(!confirm(choice==='local'?'确认用本机版本更新云端？云端版本将被替换。':'确认用云端版本替换本机记录？操作前会保存本机快照。'))return;
+  try{
+   button.disabled=true;
+   await protectImport();
+   syncRuntime.resolve(conflict,choice);
+   closeModal();render();toast(choice==='local'?'已加入待上传队列':'已采用云端版本');
+  }catch(error){toast(error.message);button.disabled=false}
  };
 }
 function breakdown(s){
@@ -1013,7 +1151,7 @@ render=function(){
    document.querySelectorAll('.compact .event-main').forEach(b=>b.tabIndex=-1);
    document.querySelectorAll('.compact .event-quick').forEach(b=>b.tabIndex=-1);
   }
-  if(page==='settings')document.getElementById('content').insertAdjacentHTML('beforeend','<p class="helper" style="text-align:center">周迹　6.1.1 · 本地优先存储</p>');
+  if(page==='settings')document.getElementById('content').insertAdjacentHTML('beforeend','<p class="helper" style="text-align:center">周迹　6.1.2 · 本地优先存储</p>');
   if(page!=='week')return;
   const dates=weekDates();
   document.querySelectorAll('.mobile-day-row .day').forEach((el,i)=>{el.dataset.v58Day=dates[i];el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',dates[i]+'的全部日程');});
@@ -1064,8 +1202,8 @@ function rgbDistance(a,b){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))
 function autoColors(){if(!window.confirm('为目前所有分类重新分配易区分的颜色？已有自选颜色也会改变。'))return;
  const used=[];db.categories.forEach((c,i)=>{let target=distinctColorFor(c.name,i);if(used.some(v=>rgbDistance(v,target)<88)){const choices=['#4C70D2','#E07D44','#169EAD','#8E60C8','#CE5F88','#329069','#AC7B36','#D6534D','#667EA9','#8D9B42','#B65AAB','#66847A','#8090A2'];target=choices.filter(v=>!used.includes(v)).sort((a,b)=>Math.min(...used.map(v=>rgbDistance(v,b)))-Math.min(...used.map(v=>rgbDistance(v,a))))[0]||PALETTE[(i*7)%PALETTE.length]}c.color=target;used.push(target)});save();render();toast('已为现有分类重新配色')}
 function renderSettings(){return `<div class="panel-grid"><section class="paper panel-pad"><div class="settings-section-head"><div><h2 class="section-title">分类、图标与排序</h2></div><span class="palette-count">24 款图标 · 30 种颜色</span></div><p class="helper compact-desc">按住左侧 ⠿ 拖动分类上下排序；点击图标可更换样式。顺序会同步到活动选择和统计。</p><button class="btn soft auto-color" data-action="auto-colors">✦ 为现有分类一键配色</button><div class="cat-items" id="category-sort-list">${db.categories.map(c=>`<div class="cat-block" data-category-id="${escapeHtml(c.id)}"><div class="cat-item"><button type="button" class="drag-handle" data-drag-id="${escapeHtml(c.id)}" aria-label="拖动排序：${escapeHtml(c.name)}" title="按住上下拖动">⠿</button><button type="button" class="cat-icon-preview" style="color:${color(c.color)}" data-action="icon-toggle" data-id="${escapeHtml(c.id)}" aria-label="更换${escapeHtml(c.name)}图标">${iconSvg(c.icon)}</button><button class="cat-color-preview" style="--swatch:${color(c.color)}" data-action="palette-toggle" data-id="${escapeHtml(c.id)}" aria-label="选择${escapeHtml(c.name)}的颜色" title="选择颜色"></button><input type="text" value="${escapeHtml(c.name)}" data-role="cat-name" data-id="${escapeHtml(c.id)}" maxlength="40" aria-label="分类名称"><button class="btn small color-open" data-action="palette-toggle" data-id="${escapeHtml(c.id)}">配色</button><button class="remove" data-action="cat-delete" data-id="${escapeHtml(c.id)}" title="删除分类" aria-label="删除${escapeHtml(c.name)}">×</button></div>${paletteOpenCatId===c.id?palettePicker(c):''}${iconOpenCatId===c.id?iconPicker(c):''}</div>`).join('')}</div><div class="newcat"><input type="text" class="control" id="newcat-name" placeholder="新增分类，如阅读、散步" maxlength="40"><button class="btn primary" data-action="cat-add">＋ 新增</button></div><p class="helper compact-desc">图标和颜色支持单独修改；已经使用的分类不能直接删除。</p></section>
- <section class="paper panel-pad"><div class="settings-section-head"><div><h2 class="section-title">导入与导出</h2></div><button class="btn soft" data-action="snapshots">本机快照</button></div><p class="helper compact-desc">本地优先保存。完整备份请使用 JSON；Excel/WPS 编辑使用 CSV。</p><div class="data-actions"><button class="btn" data-action="download-template">↓ CSV 导入模板</button><button class="btn" data-action="export-csv">↓ 导出 CSV</button><button class="btn primary" data-action="export-json">↓ 完整 JSON 备份</button><button class="btn" data-action="start-import">↑ 导入 CSV / JSON</button></div><div class="tip"><b>JSON：</b>包含计划、实际、两个清单、分类配色、图标和排序；可选择合并或替换。<br><b>CSV：</b>追加导入活动，重复导入可能产生重复记录。</div><div class="text-backup-tools"><button class="btn" data-action="backup-text" data-mode="json">📋 文本备份（APK通用）</button><button class="btn" data-action="backup-text" data-mode="import">📥 粘贴备份恢复</button></div>${backupMode?`<section class="text-backup-area"><h3>${backupMode==='import'?'粘贴 JSON 备份并恢复':backupMode==='csv'?'CSV 文本导出':backupMode==='template'?'CSV 导入模板':'JSON 备份文本'}</h3><p class="helper">${backupMode==='import'?'将此前备份的完整 JSON 文本粘贴到下方，点击导入。':'点击「复制全文」，可粘贴到其他应用保存为文本。也可以长按文本手动全选复制。'}</p><textarea id="backup-text-area" class="control" rows="8" spellcheck="false" placeholder="${backupMode==='import'?'在这里粘贴完整的 JSON 备份数据':''}">${backupMode==='import'?'':escapeHtml(backupMode==='csv'?exportCSVText():backupMode==='template'?templateCSV():JSON.stringify({...db,exportedAt:new Date().toISOString(),app:'周迹'},null,2))}</textarea><div class="text-backup-actions">${backupMode==='import'?'<button class="btn primary" data-action="backup-import-text">开始导入</button>':'<button class="btn primary" data-action="backup-copy">复制全文</button><button class="btn" data-action="backup-select">全选文本</button>'}<button class="btn" data-action="backup-close">关闭</button></div></section>`:''}<h2 class="section-title" style="margin-top:24px">计划与记录的关系</h2><ol class="tips-steps"><li>先填写计划，尚不计入实际统计。</li><li>按计划完成时点击 ✓，记录实际时长。</li><li>计划和实际独立保存，可以在活动详情中调整实际时长。</li><li>「工／休」切换工作日和休息日，「＋碎」记录上午、下午的碎片活动。</li></ol><div class="tip">当前：${db.entries.length} 条活动 · ${db.categories.length} 个分类 · ${db.offDays.length} 个休息日。<br>${memoryOnly?'⚠️ 本地保存受限，请导出 JSON 备份。':'已开启本地自动保存。建议每周备份一次。'}</div></section></div>`}
-function renderSyncPanel(){const s=syncRuntime?.status()||{configured:false,signedIn:false,pending:0,conflicts:0,online:navigator.onLine};const last=s.lastSyncAt?new Date(s.lastSyncAt).toLocaleString():'尚未同步';return `<section class="paper panel-pad sync-panel"><div class="settings-section-head"><div><h2 class="section-title">账户与同步</h2></div></div>${!s.configured?'<p class="helper">独立周迹云项目尚未配置；当前仍完整离线可用，不会连接“随记”的任何项目。</p>':s.signedIn?`<p class="helper">已登录：${escapeHtml(s.email)}</p><div class="sync-state"><span class="sync-pill ${s.online?'ok':'warn'}">${s.online?'在线':'离线'}</span><span class="sync-pill ${s.pending?'warn':'ok'}">待上传 ${s.pending}</span><span class="sync-pill ${s.conflicts?'warn':'ok'}">冲突 ${s.conflicts}</span><span class="sync-pill">${s.busy?'同步中…':'最近：'+escapeHtml(last)}</span></div><div class="sync-actions"><button class="btn primary" data-action="sync-now" ${s.busy||!s.online?'disabled':''}>立即同步</button><button class="btn" data-action="sync-logout">退出登录</button></div>${s.lastError?`<div class="sync-error">${escapeHtml(s.lastError)}</div>`:''}`:`<div class="sync-form"><input class="control" id="sync-email" type="email" autocomplete="username" placeholder="邮箱"><input class="control" id="sync-password" type="password" autocomplete="current-password" minlength="8" placeholder="密码（至少8位）"><div class="sync-actions"><button class="btn primary" data-action="sync-login">登录</button></div></div><p class="helper">本机数据与首次登录的账号绑定。切换账号请使用独立浏览器配置。</p>`}</section>`}
+ <section class="paper panel-pad"><div class="settings-section-head"><div><h2 class="section-title">导入与导出</h2></div><button class="btn soft" data-action="snapshots">本机快照</button></div><p class="helper compact-desc">本地优先保存。完整备份请使用 JSON；Excel/WPS 编辑使用 CSV。</p><div class="data-actions"><button class="btn" data-action="trash">回收站</button><button class="btn" data-action="download-template">↓ CSV 导入模板</button><button class="btn" data-action="export-csv">↓ 导出 CSV</button><button class="btn primary" data-action="export-json">↓ 完整 JSON 备份</button><button class="btn" data-action="start-import">↑ 导入 CSV / JSON</button></div><div class="tip"><b>JSON：</b>包含计划、实际、两个清单、分类配色、图标和排序；可选择合并或替换。<br><b>CSV：</b>追加导入活动，重复导入可能产生重复记录。</div><div class="text-backup-tools"><button class="btn" data-action="backup-text" data-mode="json">📋 文本备份（APK通用）</button><button class="btn" data-action="backup-text" data-mode="import">📥 粘贴备份恢复</button></div>${backupMode?`<section class="text-backup-area"><h3>${backupMode==='import'?'粘贴 JSON 备份并恢复':backupMode==='csv'?'CSV 文本导出':backupMode==='template'?'CSV 导入模板':'JSON 备份文本'}</h3><p class="helper">${backupMode==='import'?'将此前备份的完整 JSON 文本粘贴到下方，点击导入。':'点击「复制全文」，可粘贴到其他应用保存为文本。也可以长按文本手动全选复制。'}</p><textarea id="backup-text-area" class="control" rows="8" spellcheck="false" placeholder="${backupMode==='import'?'在这里粘贴完整的 JSON 备份数据':''}">${backupMode==='import'?'':escapeHtml(backupMode==='csv'?exportCSVText():backupMode==='template'?templateCSV():JSON.stringify({...db,exportedAt:new Date().toISOString(),app:'周迹'},null,2))}</textarea><div class="text-backup-actions">${backupMode==='import'?'<button class="btn primary" data-action="backup-import-text">开始导入</button>':'<button class="btn primary" data-action="backup-copy">复制全文</button><button class="btn" data-action="backup-select">全选文本</button>'}<button class="btn" data-action="backup-close">关闭</button></div></section>`:''}<h2 class="section-title" style="margin-top:24px">计划与记录的关系</h2><ol class="tips-steps"><li>先填写计划，尚不计入实际统计。</li><li>按计划完成时点击 ✓，记录实际时长。</li><li>计划和实际独立保存，可以在活动详情中调整实际时长。</li><li>「工／休」切换工作日和休息日，「＋碎」记录上午、下午的碎片活动。</li></ol><div class="tip">当前：${db.entries.length} 条活动 · ${db.categories.length} 个分类 · ${db.offDays.length} 个休息日。<br>${memoryOnly?'⚠️ 本地保存受限，请导出 JSON 备份。':'已开启本地自动保存。建议每周备份一次。'}</div></section></div>`}
+function renderSyncPanel(){const s=syncRuntime?.status()||{configured:false,signedIn:false,pending:0,conflicts:0,online:navigator.onLine};const last=s.lastSyncAt?new Date(s.lastSyncAt).toLocaleString():'尚未同步';return `<section class="paper panel-pad sync-panel"><div class="settings-section-head"><div><h2 class="section-title">账户与同步</h2></div><button class="btn soft" data-action="health">同步检查</button></div>${!s.configured?'<p class="helper">独立周迹云项目尚未配置；当前仍完整离线可用，不会连接“随记”的任何项目。</p>':s.signedIn?`<p class="helper">已登录：${escapeHtml(s.email)}</p><div class="sync-state"><span class="sync-pill ${s.online?'ok':'warn'}">${s.online?'在线':'离线'}</span><span class="sync-pill ${s.pending?'warn':'ok'}">待上传 ${s.pending}</span><span class="sync-pill ${s.conflicts?'warn':'ok'}">冲突 ${s.conflicts}</span><span class="sync-pill">${s.busy?'同步中…':'最近：'+escapeHtml(last)}</span></div><div class="sync-actions"><button class="btn primary" data-action="sync-now" ${s.busy||!s.online?'disabled':''}>立即同步</button><button class="btn" data-action="sync-logout">退出登录</button></div>${s.lastError?`<div class="sync-error">${escapeHtml(s.lastError)}</div>`:''}`:`<div class="sync-form"><input class="control" id="sync-email" type="email" autocomplete="username" placeholder="邮箱"><input class="control" id="sync-password" type="password" autocomplete="current-password" minlength="8" placeholder="密码（至少8位）"><div class="sync-actions"><button class="btn primary" data-action="sync-login">登录</button></div></div><p class="helper">本机数据与首次登录的账号绑定。切换账号请使用独立浏览器配置。</p>`}</section>`}
 async function syncAuth(){const email=document.getElementById('sync-email')?.value.trim(),password=document.getElementById('sync-password')?.value||'';if(!email||password.length<8){toast('请输入邮箱和至少8位密码');return}try{await syncRuntime.api.signIn(email,password);render();await syncRuntime.sync();toast('登录并同步完成')}catch(e){toast('同步失败：'+e.message);render()}}
 const planDefaults={am:'08:00',noon:'12:30',pm:'15:00',evening:'18:30'};
 function openModal(o={}){const entry=o.id?db.entries.find(e=>e.id===o.id):null;
@@ -1223,7 +1361,7 @@ case'copy-one':{const p=collectPosition(),e=db.entries.find(x=>x.id===modal.id);
 case'week-help':alert('点日期查看全天，点密集格展开，点 ＋ 添加。\n○ 计划　✓ 完成　◐ 部分完成　– 未做　! 补记');break;
 case'copy-week':copyPrevious();break;
 case'sync-login':syncAuth();break;
-case'sync-now':syncRuntime.sync().then(()=>{render();toast('同步完成')}).catch(e=>{render();toast('同步失败：'+e.message)});break;
+case'sync-now':syncRuntime.sync().then(()=>{render();toast(syncRuntime.status().conflicts?'存在冲突，请打开同步检查':'同步完成')}).catch(e=>{render();toast('同步失败：'+e.message)});break;
 case'sync-logout':syncRuntime.api.signOut().catch(()=>{}).finally(()=>{render();toast('已退出登录，本地数据保留')});break;
 case'list-new':listEditor('someday',null,btn.dataset.group);break;
 case'free-undo':{
@@ -1250,13 +1388,21 @@ case'work-complete':{
  lastWorkDone=Date.now();
  if(item.history.some(h=>h.due===item.due)){toast('该日期已有完成记录');break}
  if(!reflectSource('work',item,true))break;db.workItems=ZhoujiWork.complete(db.workItems,btn.dataset.id);save();render();toast('已记录完成');break;}
-case'work-delete':{const item=db.workItems.find(x=>x.id===btn.dataset.id);if(item&&window.confirm(`删除“${item.title}”及其完成记录？`)){detach('work',item.id);db.workItems=db.workItems.filter(x=>x.id!==item.id);save();render();toast('已删除')}break}
+case'work-delete':{
+ const item=db.workItems.find(x=>x.id===btn.dataset.id);
+ if(item&&confirm('将工作及完成历史移入本机回收站？'))await recycle('work',item);
+ break;
+}
 case'list-complete':try{if(!reflectSource(btn.dataset.list,checklistItem(btn.dataset.list,btn.dataset.id),true))break;db=ZhoujiLists.complete(db,btn.dataset.list,btn.dataset.id);save();render();toast(checklistItem(btn.dataset.list,btn.dataset.id)?.frequency==='none'?'已完成':'本周期已完成')}catch(e){toast(e.message)}break;
 case'list-undo':if(!reflectSource(btn.dataset.list,checklistItem(btn.dataset.list,btn.dataset.id),false))break;db=ZhoujiLists.undo(db,btn.dataset.list,btn.dataset.id);save();render();toast('已撤销本周期完成');break;
 case'list-up':db=ZhoujiLists.move(db,btn.dataset.list,btn.dataset.id,-1);save();render();break;
 case'list-down':db=ZhoujiLists.move(db,btn.dataset.list,btn.dataset.id,1);save();render();break;
 case'list-edit':listEditor(btn.dataset.list,btn.dataset.id);break;
-case'list-delete':{const item=checklistItem(btn.dataset.list,btn.dataset.id);if(item&&window.confirm(`删除“${item.title}”？`)){detach(btn.dataset.list,item.id);db=ZhoujiLists.remove(db,btn.dataset.list,item.id);save();render();toast('事项已删除')}break;}
+case'list-delete':{
+ const item=checklistItem(btn.dataset.list,btn.dataset.id);
+ if(item&&confirm('将事项及完成历史移入本机回收站？'))await recycle(btn.dataset.list,item);
+ break;
+}
 case'toggle-cell':{const k=btn.dataset.key;if(expandedCells.has(k))expandedCells.delete(k);else expandedCells.add(k);render();break;}case'open-new':openModal();break;case'extra-add':openModal({date:btn.dataset.date,slot:'am',kind:'actual'});break;case'toggle-day':{const d=btn.dataset.date;if(isOffDay(d))db.offDays=db.offDays.filter(x=>x!==d);else db.offDays.push(d);save();render();break;}case'auto-colors':autoColors();break;case'add-part':addPart(Number(btn.dataset.minutes));break;case'new-cell':openModal({date:btn.dataset.date,slot:btn.dataset.slot});break;case'edit-entry':openModal({id:btn.dataset.id});break;case'quick-done':quickDone(btn.dataset.id);break;
 case'week-prev':weekAnchor=addDays(weekAnchor,-7);if(statsMode==='month')statsMonth=currentMonth(weekAnchor);render();break;
 case'week-next':weekAnchor=addDays(weekAnchor,7);if(statsMode==='month')statsMonth=currentMonth(weekAnchor);render();break;
@@ -1272,6 +1418,11 @@ case'palette-toggle':iconOpenCatId=null;paletteOpenCatId=paletteOpenCatId===btn.
 case'icon-toggle':paletteOpenCatId=null;iconOpenCatId=iconOpenCatId===btn.dataset.id?null:btn.dataset.id;render();break;
 case'pick-icon':{const c=db.categories.find(x=>x.id===btn.dataset.id);if(c&&ICON_PATHS[btn.dataset.icon]){c.icon=btn.dataset.icon;save();render()}break;}
 case'pick-color':{const c=db.categories.find(x=>x.id===btn.dataset.id);if(c){c.color=color(btn.dataset.color);save();render()}break;}
+case'trash':showTrash().catch(()=>toast('无法读取本机回收站'));break;
+case'test-reminder':toast(window.ZhoujiReminders.test()?'测试提醒已安排，约 15 秒后通知，系统可能延迟':'请先允许系统通知');break;
+case'notification-settings':window.ZhoujiReminders.settings(false);break;
+case'alarm-settings':window.ZhoujiReminders.settings(true);break;
+case'health':showHealth();break;
 case'snapshots':showSnapshots().catch(()=>toast('本机快照不可用，请导出 JSON'));break;
 case'export-json':if(isInstalledWebView())showTextBackup('json');else exportJSON();break;case'export-csv':if(isInstalledWebView())showTextBackup('csv');else exportCSV();break;
 case'download-template':if(isInstalledWebView())showTextBackup('template');else downloadFile('周迹-CSV导入模板.csv',templateCSV(),'text/csv;charset=utf-8');break;
@@ -1309,7 +1460,7 @@ document.getElementById('import-file').addEventListener('change',async e=>{const
 const v58WorkNames={once:"仅一次",daily:"每天",weekly:"每周",monthly:"每月",monthEnd:"每月最后一天",yearly:"每年"};
 let lastWorkDone=0;
 const syncApi=ZhoujiSupabaseRest.createApi(window.ZHOUJI_SYNC_CONFIG||{},localStorage,window.fetch.bind(window));
-syncRuntime=ZhoujiSyncRuntime.create({storage:localStorage,api:syncApi,getDb:()=>db,setDb:value=>{if(memoryOnly)throw Error('请先导出本地数据');const next=sanitizeDb(value);localStorage.setItem(KEY,JSON.stringify(next));db=next;updateNativeReminders();render()},onStatus:()=>{if(page==='settings')render()}});
+syncRuntime=ZhoujiSyncRuntime.create({storage:localStorage,api:syncApi,paused:()=>memoryOnly,getDb:()=>db,setDb:value=>{if(memoryOnly)throw Error('请先导出本地数据');const next=sanitizeDb(value);localStorage.setItem(KEY,JSON.stringify(next));db=next;updateNativeReminders();render()},onStatus:()=>{if(page==='settings')render()}});
 try{syncRuntime.init(db)}catch{
  memoryOnly=true;
  toast('同步存储空间不足，请先导出备份');
