@@ -381,29 +381,215 @@ html{background:var(--paper)}body{background:linear-gradient(145deg,#f0f5fd 0%,#
 .v58-work-group h3{font-size:14px;margin:20px 0 8px;color:#586c72}.v58-action-more{position:relative;margin-left:auto;flex:none}.v58-action-more>summary{list-style:none;cursor:pointer;padding:8px;color:#586c72}.v58-action-more>summary::-webkit-details-marker{display:none}.v58-action-more .check-actions{position:absolute;right:0;z-index:5;display:flex;white-space:nowrap;background:#fff;padding:8px;border:1px solid #d7e1e3;border-radius:8px;box-shadow:0 8px 24px #0002}.v58-work-overlay{position:fixed;inset:0;z-index:9999;background:#102f3580;display:flex;align-items:center;justify-content:center;padding:16px}.v58-work-form{box-sizing:border-box;width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:16px;padding:24px;color:#192f35;box-shadow:0 12px 40px #0003}.v58-work-form h2{margin:0 0 16px}.v58-work-form label{display:grid;gap:6px;margin:12px 0;font-size:14px}.v58-work-form label[hidden]{display:none}.v58-work-form input,.v58-work-form select{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #d7e1e3;border-radius:8px;padding:8px;font:inherit;color:inherit;background:#fff}.v58-next{color:#586c72;font-size:13px}.v58-form-actions{display:flex;justify-content:flex-end;gap:8px}.v58-form-actions button{min-height:42px;padding:8px 18px}@media(max-width:700px){.v58-work-overlay{align-items:flex-end;padding:0}.v58-work-form{width:100%;max-height:90vh;border-radius:16px 16px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}}
 @media(max-width:760px){.week-tools{flex-wrap:wrap}.week-tools-end{display:flex!important;width:100%;justify-content:flex-start}.week-summary{display:flex!important;flex-wrap:wrap;white-space:normal;font-size:12px;gap:4px}}</style>
 <style id="week-fixed-slot-layout">
-/* One fixed grid cell per time slot, with every activity sharing its space equally. */
-.desktop-slot-row{height:clamp(130px,calc((100dvh - 235px)/4),210px);min-height:0}
-.desktop-slot-row>.cell,.mobile-day-row>.cell{height:100%;min-height:0!important;box-sizing:border-box}
-.schedule-mobile .cell-panel,.schedule-desktop .cell-panel{height:100%;min-height:0!important;box-sizing:border-box}
-.schedule-mobile .cell-list,.schedule-desktop .cell-list{display:grid;grid-template-rows:repeat(var(--item-count),minmax(0,1fr));flex:1 1 auto;min-height:0;gap:1px;padding:2px;overflow:hidden}
-.schedule-mobile .cell-list:empty,.schedule-desktop .cell-list:empty{display:none}
-.schedule-mobile .cell-list .event,.schedule-desktop .cell-list .event{display:block!important;height:100%!important;min-height:0!important;box-sizing:border-box;overflow:hidden;padding:0 2px}
-.schedule-mobile .event-main,.schedule-desktop .event-main{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:0!important;padding:0}
-.schedule-mobile .event-title,.schedule-desktop .event-title{min-height:0;line-height:1.1;white-space:nowrap;overflow:hidden}
-.schedule-mobile .event-title-text,.schedule-desktop .event-title-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cell[data-count]:not([data-count="0"]):not([data-count="1"]):not([data-count="2"]) .event-detail{display:none}
-.cell[data-count]:not([data-count="0"]):not([data-count="1"]) .event-title{font-size:var(--dense-font)}
-.cell[data-count]:not([data-count="0"]):not([data-count="1"]) .event-quick{width:12px;height:12px;top:50%;right:0;transform:translateY(-50%);font-size:9px;line-height:1}
-.cell[data-count]:not([data-count="0"]):not([data-count="1"]) .event-top{padding-right:13px}
+/* Week viewport and shared controls */
+:root{--ink:#203452;--muted:#556987;--line:#d6e1ef;--blue:#365fc0;--shadow:0 2px 8px #23396508}
+body{background:#eff4fb;color:var(--ink);font-size:14px}
+.wrap{max-width:1680px;margin:auto;padding:10px}
+body .tabs{background:#dfe8f6;padding:3px;gap:3px;border-radius:11px;margin-bottom:8px}
+body .tabs button{padding:7px 1px;font-size:13px;color:#485e80;font-weight:700;border-radius:8px}
+body .tabs button.active,.quick-weeks button.selected,.btn.primary{background:#355cb8;color:white;border-color:#355cb8;box-shadow:none}
+.paper,.dialog,.v58-work-form{border-radius:13px;box-shadow:var(--shadow)}
+.control,.v58-work-form :is(input,select),.v58-work-form button,.btn{border-radius:8px;min-height:36px;font-size:14px}
+.control:focus,.v58-work-form :focus{outline:2px solid #7297de;outline-offset:1px}
+.overlay,.v58-work-overlay{background:#13294a66;align-items:center}
+.dialog,.v58-work-form{max-height:90vh;max-height:90dvh;overflow:auto;background:white;color:var(--ink)}
+.dialog-head,.dialog-body,.v58-work-form{padding:14px 16px}
+.dialog-footer,.v58-form-actions{position:sticky;bottom:0;background:white;padding:10px 0;z-index:2}
+.dialog-footer .btn{font-size:13px;padding:6px 10px}
+.v58-work-form h2,.list-head h2,.bar h2{font-size:18px;margin:0}
+.list-page,.panel-grid,.sync-panel,.stat-grid,.stats-card,#content>.paper:not(.week-paper){max-width:1060px;margin-inline:auto}
+.list-page{overflow:visible}
+.list-head,.list-add,.check-item,.v58-work-group h3,.group-label{padding:12px 16px;margin:0}
+.list-head,.check-item{display:flex;align-items:center;gap:9px}
+.list-head{justify-content:space-between}
+.list-add{display:flex;gap:6px;padding-top:0}
+.list-add input,.check-item>div{min-width:0;flex:1}
+.check-item{border-top:1px solid #e2eaf4;border-bottom:0}
+.check-title{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.check-meta,.linked{font-size:12px;margin-top:4px;line-height:1.5}
+.check-done{background:white;color:#365eb3;border:1px solid #91aada;width:26px;height:26px;flex:none;border-radius:50%}
+.group-label,.v58-work-group h3,.completed-group summary{font-size:13px;color:#425e8b;background:#f2f6fc;padding:8px 16px;font-weight:700}
+.group-label b,.v58-work-group small{margin-left:6px;color:#697f9e}
+.v58-action-more .check-actions{right:0;top:100%;z-index:8}
+.v58-action-more:not([open]) .check-actions{display:none}
+.arrange,.linked,.week-copy,.copy-one,.unlink,.undo6{border:0;background:#edf3ff;color:#3159aa;border-radius:7px;font-size:12px;font-weight:700;padding:7px;flex:none}
+.arrange svg{width:18px;height:18px;display:block}
+.linked{padding:3px 6px}
+.work-item.overdue .check-meta{color:#a33b32}
+.metric,.stats-card{padding:14px}
+.metric .value{font-size:21px;color:#264b99}
+.compare{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:10px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.compare span:first-child{overflow-wrap:anywhere}
+.daily6{display:flex;align-items:end;gap:4px;overflow:auto;padding:8px 0}
+.daily6 span{text-align:center;flex:1;min-width:30px;font-size:11px}
+.daily6 i{display:block;background:#628ae0;border-radius:4px 4px 0 0;margin:4px auto;width:75%}
+body.week-page .wrap{height:100vh;height:100dvh;min-height:600px;padding:max(4px,env(safe-area-inset-top)) 5px max(4px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.week-page .tabs{margin-bottom:4px;flex:none}
+.week-page #content,.week-paper{display:flex;flex:1;min-height:0;min-width:0;flex-direction:column}
+.week-paper>*{flex:none}
+.week-paper .week-bar,.week-paper .week-tools{padding:3px 6px;justify-content:center;flex-wrap:nowrap;gap:5px}
+.week-paper .date-nav{display:flex;justify-content:center;gap:6px;align-items:center}
+.week-paper .nav-arrow{width:28px;min-height:28px;height:28px}
+.week-paper .quick-weeks{display:grid;grid-template-columns:repeat(4,1fr);width:min(420px,75%);flex:auto;max-width:440px}
+.quick-weeks button,.week-copy,.week-paper .print-btn{font-size:12px;padding:5px 4px;min-height:28px}
+.week-paper .legend{padding:3px 8px;justify-content:center;gap:12px;font-size:11px}
+.week-paper .schedule-desktop{display:grid;grid-template-rows:auto repeat(4,minmax(0,1fr));flex:1;min-height:0}
+.desktop-date{font-size:13px;padding:6px 0}
+.desktop-date small{display:inline;margin-left:6px}
+.desktop-slot-row,.mobile-day-row{grid-template-rows:minmax(0,1fr);min-height:0;border-bottom:1px solid #cbd8ea}
+.week-paper .cell{min-width:0;min-height:0;padding:2px;border-right:1px solid #cbd8ea}
+.week-paper .cell-panel,.week-paper .is-empty .cell-panel{border:0;border-radius:0;background:none;min-height:0;flex:1;overflow:visible}
+.week-paper .cell-list:not(:empty){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--item-count),minmax(0,1fr));gap:2px;padding:0;min-height:0;flex:1}
+.week-paper .cell-list .event{display:flex;align-items:center;min-height:0!important;height:auto!important;border-radius:5px;padding:0 3px;border-left-width:3px;overflow:visible}
+.week-paper .event-main{min-height:0;padding:0;height:100%;min-width:0;flex:1}
+.week-paper .event-top,.week-paper .event.has-quick .event-top{width:100%;padding:0}
+.week-paper .event-title{display:flex;align-items:center;font-size:14px;font-weight:750;line-height:1.1;white-space:nowrap;gap:4px}
+.week-paper .event-status{display:none}
+.week-paper .event-detail{font-size:12px;margin-top:3px}
+.week-paper .event-quick,.v58-day .event-quick{position:static;flex:none;width:28px;height:28px;border-radius:50%;color:#526d95;background:#ffffffba;border:0;font-size:20px;line-height:1;padding:0;align-self:flex-start}
+.week-paper .event-quick{margin-right:-2px}
+.week-paper .event.has-quick .event-main{width:auto}
+.week-paper .event-quick:hover{background:#fff;color:#194cbd}
+.state6{font-size:13px;font-weight:800;flex:none;color:#415779}
+.event-done .state6{background:#167766;color:white;border-radius:50%;font-size:11px;padding:1px 2px}
+.event-skip .state6{color:#675768}
+.week-paper .v58-cell-add{padding:0}
+.week-paper .is-empty .v58-cell-add span{display:none}
+.week-paper .cell:not(.is-empty) .v58-cell-add{inset:auto 0 0 auto;width:28px;height:28px;z-index:3;background:#edf3ff;color:#305aa7;border-radius:7px}
+.week-paper .cell:not(.is-empty) .v58-cell-add span{position:static;opacity:1;font-size:19px}
+.week-paper .cell:not(.is-empty) .cell-list{margin-bottom:29px}
+.week-paper .cell:not([data-count="1"]):not([data-count="2"]) .event-detail{display:none}
+.week-paper .cell.compact .cell-list{margin:0;gap:1px}
+.week-paper .compact .event-quick,.week-paper .compact .event-detail{display:none}
+.week-paper .compact .event{pointer-events:none}
+.week-paper .cell.compact .v58-cell-add{inset:0;width:100%;height:100%;background:transparent;display:flex;align-items:flex-end;justify-content:flex-end}
+.week-paper .cell.compact .v58-cell-add span{font-size:12px;line-height:1;color:#42577d}
+.week-paper .compact .event-title{font-size:13px}
+.v58-day .event{display:flex;align-items:center;gap:5px;min-height:46px;padding:6px}
+.v58-day .event-main{flex:1}
+.v58-day .event-title-text{white-space:normal}
+.v58-day .event-quick{width:36px;height:36px}
+.v58-period-head .btn{min-height:30px}
+.v58-period h4{color:#466496}
+.v58-day .x-btn{background:#edf3ff;border:0;border-radius:50%;width:32px;height:32px}
 @media(max-width:850px){
-  .mobile-day-row{height:clamp(70px,calc((100dvh - 245px)/7),90px);min-height:0}
-  .mobile-day-row .cell{padding:2px}
-  .mobile-day-row .event-title{display:flex;-webkit-line-clamp:unset;-webkit-box-orient:initial;font-size:11px;line-height:1.1}
-  .mobile-day-row .event-detail{font-size:9px;line-height:1.1;margin-top:1px}
-  .mobile-day-row .event-cat-icon{width:11px;height:11px;min-width:11px;margin-top:0}
+ .week-paper .schedule-desktop{display:none}
+ .week-paper .schedule-mobile{display:grid;grid-template-rows:auto repeat(7,minmax(0,1fr));flex:1;min-height:0}
+ .mobile-slot-head,.mobile-day-row{grid-template-columns:46px repeat(4,minmax(0,1fr))}
+ .mobile-slot-head>div{padding:4px 0;font-size:12px}
+ .mobile-day-row>.day{padding:1px;align-items:center;gap:1px}
+ .mobile-day-row>.day :is(.today-tag,.day-done,.daydate){margin:0;padding:0;line-height:1.15}
+ .mobile-day-row.is-today,.cell.today{background:#f2f8ff}
+ .week-paper .mobile-day-row .cell{padding:1px}
+ .mobile-day-row .event-cat-icon,.week-paper .mobile-day-row .event-detail{display:none}
+ .week-paper .mobile-day-row .event{padding:0 1px;border-left-width:2px}
+ .week-paper .mobile-day-row .event-title{gap:2px;font-size:clamp(12px,3.5vw,15px);line-height:1.04}
+ .week-paper .compact .event-title{font-size:clamp(12px,min(3.4vw,2dvh),14px)}
+ .week-paper .compact .state6{font-size:10px;padding:0}
+ .week-paper .compact .event-top{padding-right:9px}
+ .week-paper .compact .event:not(:last-child) .event-top{padding:0}
+ .week-paper .cell:not(.compact) .event-title-text{white-space:normal;overflow-wrap:anywhere}
+ .week-paper .cell:not(.compact) .event-quick{width:24px;height:26px;margin:0}
+ .week-paper .cell:not(.compact) .event-main{display:grid;align-content:center}
+ .week-paper .cell:not(.compact) .event-top{justify-content:center}
+ .week-paper .compact .event-title-text{overflow:visible}
+ .week-paper .compact .event-title{overflow:visible}
+ .list-head,.list-add,.check-item{padding:10px}
+ .check-item{gap:6px}
+ .list-add{padding-top:0}
+ .list-add select{width:78px}
+ .dialog,.v58-work-form{width:100%;border-radius:16px 16px 0 0}
+ .overlay,.v58-work-overlay{align-items:flex-end;padding:0}
+ .dialog-body{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ .stat-grid{gap:6px}
+ .metric{padding:10px}
 }
+@media(max-height:720px) and (max-width:850px){
+ .week-page .tabs button,.quick-weeks button{padding:3px 0;min-height:24px}
+ .week-paper .legend{padding:1px}
+ .week-paper .cell.compact .cell-list{gap:0}
+ .week-paper .compact .event{border-radius:2px}
+}
+@media print{body.week-page .wrap{height:auto}.week-paper .schedule-desktop{display:grid;grid-template-rows:auto repeat(4,160px)}.week-paper .schedule-mobile{display:none}.week-copy,.v58-cell-add{display:none!important}}
 </style>
-</head>
+<style>
+.week-paper .compact .has-quick:after{content:"○";font-size:12px;color:#30496c}
+.week-paper .compact .has-quick.late:after{content:"!";font-weight:800}
+.week-paper .compact .event-main{pointer-events:none}
+.week-paper .compact .event:last-child .event-top{padding-right:0}
+.week-paper .cell.compact .v58-cell-add span{display:none}
+.week-paper .compact .event .event-top{padding:0}
+.week-paper .compact .event-title{overflow:hidden}
+.week-paper .compact .event-title-text{overflow:hidden;text-overflow:ellipsis}
+.week-paper .compact .event{padding-inline:2px}
+.week-paper .compact .state6{line-height:1}
+.week-paper .compact .event-quick{display:none}
+.week-paper .legend{flex-wrap:nowrap}
+.week-page .wrap{padding-inline:4px}
+.week-page .tabs{padding:2px}
+.week-page .week-bar{display:flex}
+.week-paper .date-nav .date-range{min-width:0}
+.week-paper .week-tools .quick-weeks{min-width:0}
+.week-paper .week-copy{white-space:nowrap}
+.bar-right .seg button{white-space:nowrap}
+.v58-day .event-top{padding:0}
+@media(max-width:850px){
+.week-paper .mobile-day-row .cell.compact .event{padding-inline:1px}
+.week-paper .mobile-day-row .cell.compact .event-top{padding:0}
+.week-paper .mobile-day-row .cell.compact .event-title{font-size:clamp(12px,3.35vw,14px)}
+.week-paper .compact .event-main{text-align:center}
+.week-paper .compact .event-title{margin:auto}
+.week-paper .compact .event-quick{display:none}
+.week-paper .cell.compact .event-title-text{white-space:nowrap}
+.week-paper .cell:not(.compact) .event-main{display:flex;align-items:center;justify-content:center}
+.week-paper .cell:not(.compact) .event-title{font-size:13px}
+.week-paper .cell:not(.compact) .event-title-text{word-break:break-all}
+.week-paper .cell:not(.compact) .event-quick{position:absolute;right:0;top:0;width:23px;height:22px;font-size:17px}
+.week-paper .cell:not(.compact) .has-quick .event-main{padding-top:16px}
+.week-paper .cell:not(.compact) .event{position:relative}
+.week-paper .cell:not(.compact) .event-main{width:100%}
+.week-paper .legend{font-size:10px;gap:9px}
+}
+</style><style>
+.v58-day .event-title,.v58-day .event-title-text{font-size:15px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+.v58-day .event-detail{font-size:13px}
+.v58-day .event-main{min-height:40px}
+.v58-day .event-cat-icon{width:16px;height:16px}
+.week-paper .state6,.v58-day .state6{display:inline-grid;place-items:center;min-width:12px;line-height:1.15;align-self:center}
+.week-paper .cell.compact .event-title-text{white-space:nowrap}
+.week-paper .compact .event:last-child .event-top{padding:0}
+.week-paper .compact .event-quick{display:none}
+.week-paper .cell.compact .v58-cell-add:focus-visible{outline:2px solid #315fbe}
+.week-paper .cell.compact .v58-cell-add:hover{background:#315fbe0a}
+.week-paper .cell.packed .cell-list{grid-template-rows:repeat(var(--item-count),minmax(16px,1fr));overflow:auto;pointer-events:auto}
+.week-paper .cell.packed .v58-cell-add{touch-action:pan-y}
+.week-paper .cell.packed .cell-panel{overflow:auto}
+.week-paper .cell.packed .cell-list{overflow:visible;min-height:calc(var(--item-count)*18px)}
+.week-paper .cell.packed .v58-cell-add{height:calc(var(--item-count)*18px)}
+.week-paper .cell.packed .event{pointer-events:none}
+.week-paper .cell.compact .event .event-main{pointer-events:none}
+.week-paper .cell.compact .event-title{font-weight:700}
+.week-paper .event-skip{opacity:.86}
+.week-paper .date-range{letter-spacing:0}
+#find-errands{width:calc(100% - 24px);margin:0 12px 10px}
+.check-item .linked{white-space:normal;max-width:110px}
+.v58-work-form .v58-cancel{background:#edf2fc;border:0;color:#395382}
+.v58-work-form{overflow-y:auto}
+@media(max-width:850px) and (max-height:710px){
+ .week-paper .cell.compact[data-count="6"] .cell-panel{overflow:auto}
+ .week-paper .cell.compact[data-count="6"] :is(.cell-list,.v58-cell-add){min-height:90px}
+}
+@media(max-width:850px){
+ .week-paper .cell:not(.compact) .has-quick .event-main{padding-top:0;align-self:flex-end;height:calc(100% - 23px);min-height:0}
+ .week-paper .cell:not(.compact) .has-quick .event-title{font-size:12px}
+ .week-paper .cell:not(.compact) .event-top{padding:0}
+ .week-paper .cell:not(.compact) .event-title{font-weight:750}
+ .week-paper .cell:not(.compact) .event-main{min-width:0}
+ .week-paper .cell.compact .event-top{justify-content:center}
+ .week-paper .compact .has-quick:after{min-width:12px;text-align:center}
+ .week-paper .cell.compact .v58-cell-add{touch-action:pan-y}
+}
+</style></head>
 <body>
 <div class="wrap">
 <nav class="tabs" aria-label="主要页面"><button class="active" data-page="week">一周</button><button data-page="someday">待定</button><button data-page="errands">生活</button><button data-page="work">工作</button><button data-page="stats">统计</button><button data-page="settings">分类</button></nav>
@@ -479,7 +665,7 @@ let memoryOnly=false,db=loadData(),page='week',weekAnchor=monday(new Date()),sta
 function loadData(){try{const raw=localStorage.getItem(KEY);if(!raw)return blankData();return sanitizeDb(JSON.parse(raw));}catch(e){return blankData()}}
 function sanitizeDb(v){if(!v||typeof v!=='object')return blankData();const categories=Array.isArray(v.categories)?v.categories.filter(x=>x&&x.name).slice(0,200).map((x,i)=>({id:safeStr(x.id||uid(),90),name:safeStr(x.name,40),color:color(x.color||PALETTE[i%PALETTE.length]),icon:safeIcon(x.icon,x.name)})):[];
 const allCats=categories.length?categories:initialCats.map(x=>({...x}));const catids=new Set(allCats.map(c=>c.id));
-const entries=Array.isArray(v.entries)?v.entries.slice(0,50000).filter(e=>e&&validDate(e.date)&&[...SLOTS,'morning'].includes(e.slot)).map(e=>({id:safeStr(e.id||uid(),90),date:e.date,slot:e.slot==='morning'?'am':e.slot,plan:cleanSegment(e.plan,catids),actual:cleanSegment(e.actual,catids),status:['planned','done','partial','skipped'].includes(e.status)?e.status:'planned'})).filter(e=>e.plan||e.actual):[];
+const entries=Array.isArray(v.entries)?v.entries.slice(0,50000).filter(e=>e&&validDate(e.date)&&[...SLOTS,'morning'].includes(e.slot)).map(e=>({id:safeStr(e.id||uid(),90),date:e.date,slot:e.slot==='morning'?'am':e.slot,...cleanLink(e.link),plan:cleanSegment(e.plan,catids),actual:cleanSegment(e.actual,catids),status:['planned','done','partial','skipped'].includes(e.status)?e.status:'planned'})).filter(e=>e.plan||e.actual):[];
 entries.forEach(e=>{if(!e.actual&&e.status!=='skipped')e.status='planned';else if(e.actual&&e.status==='planned')e.status='done'});
 const blocks=Array.isArray(v.blocks)?v.blocks.slice(0,10000).filter(b=>b&&validDate(b.date)&&[...SLOTS,'morning'].includes(b.slot)).map(b=>({id:safeStr(b.id||uid(),90),date:b.date,slot:b.slot==='morning'?'am':b.slot,title:safeStr(b.title||'不可用',90),start:validTime(b.start)?b.start:'',end:validTime(b.end)?b.end:'',note:safeStr(b.note||'',400)})):[];
 return ZhoujiLists.migrate({version:5,categories:allCats,entries,blocks,offDays:Array.isArray(v.offDays)?[...new Set(v.offDays.filter(validDate))].slice(0,3650):[],checklists:v.checklists,workItems:ZhoujiWork.clean(v.workItems)})}
@@ -515,39 +701,159 @@ function catOptions(selected){return db.categories.map(c=>`<option value="${esca
 function dur(n){const m=Number(n)||0;if(m===0)return'0分钟';return m>=60?`${Math.floor(m/60)}小时${m%60?`${m%60}分`:''}`:`${m}分钟`}
 function miniDur(n){const m=Number(n)||0;return m>=60?`${Math.floor(m/60)}时${m%60?m%60+'分':''}`:`${m}分`}
 function toast(msg){const t=document.getElementById('toast-root');t.innerHTML=`<div class="toast" role="status">${escapeHtml(msg)}</div>`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.innerHTML='',2800)}
-function render(){document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const root=document.getElementById('content');root.innerHTML=page==='week'?renderWeek():page==='stats'?renderStats():page==='settings'?renderSettings()+renderSyncPanel():page==='work'?renderWork():renderChecklist(page);if(page==='work'){document.getElementById('work-due')?.insertAdjacentHTML('afterend','<input class="control" id="work-time" type="time" aria-label="具体时间（可不设置）">');for(const item of db.workItems||[]){const row=[...root.querySelectorAll('[data-action="work-complete"]')].find(b=>b.dataset.id===item.id)?.closest('.work-item');if(row&&item.time)row.querySelector('.check-meta')?.insertAdjacentText('afterbegin',item.time+' · ')}}if(page==='settings'&&window.ZhoujiReminders){root.insertAdjacentHTML('beforeend',`<section class="paper panel-pad sync-panel"><h2 class="section-title">工作事项通知</h2><label><input type="checkbox" id="work-notifications" ${window.ZhoujiReminders.enabled()?'checked':''}> 开启到点通知</label><p class="helper">仅设置具体时间的工作事项会发送安卓系统通知；系统省电可能造成延迟。</p></section>`)}}
-function renderWork(){const today=iso(new Date()),items=db.workItems||[],active=items.filter(x=>!x.completed).sort((a,b)=>a.due.localeCompare(b.due)||a.order-b.order),history=items.flatMap(x=>x.history.map(h=>({...h,title:x.title}))).sort((a,b)=>b.completedAt.localeCompare(a.completedAt));const names={once:'仅一次',daily:'每天',weekly:'每周',monthly:'每月',monthEnd:'每月最后一天',yearly:'每年'};return `<section class="paper list-page work-page"><div class="list-head"><h2>工作事项</h2></div><div class="work-add"><input class="control" id="work-title" maxlength="200" placeholder="工作事项名称"><input class="control" id="work-due" type="date" value="${today}" aria-label="首次日期"><select class="control" id="work-repeat" aria-label="重复规则">${Object.entries(names).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input class="control work-rule" id="work-rule" type="number" min="1" max="31" placeholder="星期/日期" aria-label="每周星期或每月日期"><button class="btn primary" data-action="work-add">添加</button></div><p class="helper work-hint">每周填 1—7（周一至周日）；每月填 1—31；每年使用首次日期的月日。</p><div class="check-items">${active.length?active.map(x=>{const state=ZhoujiWork.status(x,today);return `<div class="check-item work-item ${state}"><button class="check-done" data-action="work-complete" data-id="${escapeHtml(x.id)}" aria-label="完成${escapeHtml(x.title)}">✓</button><div class="check-title">${escapeHtml(x.title)}<div class="check-meta">${escapeHtml(x.due)} · ${names[x.repeat.kind]} ${state==='overdue'?'· 已逾期':state==='today'?'· 今日到期':x.due<=iso(addDays(new Date(),3))?'· 即将到期':''}</div></div><div class="check-actions"><button data-action="work-edit" data-id="${escapeHtml(x.id)}">编辑</button><button data-action="work-delete" data-id="${escapeHtml(x.id)}">删除</button></div></div>`}).join(''):'<div class="check-empty">没有待完成工作事项</div>'}</div><details class="completed-group"><summary>历史完成记录 ${history.length} 条</summary>${history.map(h=>`<div class="check-item"><div class="check-title">${escapeHtml(h.title)}<div class="check-meta">应完成 ${escapeHtml(h.due)} · 实际 ${escapeHtml(h.completedAt.slice(0,10))}</div></div></div>`).join('')}</details></section>`}
+function render(){document.body.classList.toggle("week-page",page==="week");document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const root=document.getElementById('content');root.innerHTML=page==='week'?renderWeek():page==='stats'?renderStats():page==='settings'?renderSettings()+renderSyncPanel():page==='work'?renderWork():renderChecklist(page);if(page==='settings'&&window.ZhoujiReminders){root.insertAdjacentHTML('beforeend',`<section class="paper panel-pad sync-panel"><h2 class="section-title">工作事项通知</h2><label><input type="checkbox" id="work-notifications" ${window.ZhoujiReminders.enabled()?'checked':''}> 开启到点通知</label><p class="helper">仅设置具体时间的工作事项会发送安卓系统通知；系统省电可能造成延迟。</p></section>`)}}
 function workRule(kind,due,raw){if(kind==='weekly')return{kind,weekday:Number(raw)};if(kind==='monthly')return{kind,day:Number(raw)};if(kind==='yearly'){const parts=due.split('-').map(Number);return{kind,month:parts[1],day:parts[2]}}return{kind}}
+// Only the entry owns the link. Never advance an occurrence on render or pull.
+function cleanLink(l){
+ if(!l||!['work','someday','errands'].includes(l.type)||typeof l.id!=='string'||!l.id||typeof l.period!=='string')return {};
+ return {link:{type:l.type,id:l.id.slice(0,200),period:l.period.slice(0,40),...(l.written?{written:true}:{})}};
+}
+function origin(l){
+ if(!l)return null;
+ return l.type==='work'?db.workItems.find(x=>x.id===l.id):checklistItem(l.type,l.id);
+}
+function occurrence(type,x){
+ return type==='work'?x.due:x.frequency==='none'?'once':ZhoujiLists.periodKey(x.frequency,Date.now());
+}
+function scheduled(type,x){
+ return db.entries.find(e=>e.link?.type===type&&e.link.id===x.id&&e.link.period===occurrence(type,x));
+}
+function linkedTitle(l){
+ const x=origin(l);
+ return x?({work:'工作',someday:'待定',errands:'生活'}[l.type]+' · '+escapeHtml(x.title)):'';
+}
+function linkButton(type,x){
+ const e=scheduled(type,x);
+ if(e)return `<button class="linked" data-action="jump-link" data-id="${escapeHtml(e.id)}">已安排 · ${e.date.slice(5)} ${SLOT_NAMES[e.slot]} ›</button>`;
+ if(x.completed||x.frequency==='legacy'||(type!=='work'&&ZhoujiLists.isCompleted(x)))return '';
+ return `<button class="arrange" title="安排到一周" aria-label="安排到一周" data-action="arrange" data-list="${type}" data-id="${escapeHtml(x.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></svg></button>`;
+}
+function startArrangement(type,id){
+ const l={type,id},x=origin(l);
+ if(!x)return;
+ const found=scheduled(type,x);
+ if(found)return jumpTo(found.id);
+ l.period=occurrence(type,x);
+ const today=iso(new Date());
+ openModal({link:l,date:type==='work'&&x.due>today?x.due:today,slot:'am'});
+}
+function jumpTo(id){
+ const e=db.entries.find(x=>x.id===id);
+ if(!e)return;
+ page='week';weekAnchor=monday(parseDate(e.date));statsMonth=currentMonth(weekAnchor);render();openModal({id});
+}
+function finishOrigin(e){
+ const l=e.link,x=origin(l);
+ if(!x||l.written||e.status!=='done'||!e.actual||occurrence(l.type,x)!==l.period)return;
+ if(l.type==='work'){
+  if(!x.completed)db.workItems=ZhoujiWork.complete(db.workItems,x.id);
+ }else if(x.frequency!=='legacy'&&!ZhoujiLists.isCompleted(x)){
+  // Checklist updates clone the database. Mark the surviving entry, not the old reference.
+  const next=ZhoujiLists.complete(db,l.type,x.id);
+  next.entries.find(row=>row.id===e.id).link.written=true;
+  db=next;
+  return;
+ }
+ l.written=true;
+}
+function detach(type,id){
+ for(const e of db.entries)if(e.link?.type===type&&e.link.id===id)delete e.link;
+}
+document.addEventListener('input',ev=>{
+ if(ev.target.id==='find-errands')document.querySelectorAll('.list-page .check-item').forEach(row=>{
+  row.style.display=row.querySelector('.check-title').textContent.includes(ev.target.value.trim())?'':'none';
+ });
+});
+function listEditor(type,id){
+ const x=checklistItem(type,id);if(!x)return;
+ const root=document.getElementById('modal-root');
+ root.innerHTML=`<div class="overlay"><form class="v58-work-form" role="dialog"><h2>编辑事项</h2><label>名称<input name="title" required maxlength="200" value="${escapeHtml(x.title)}"></label>${type==='someday'?'<label>周期<select name="freq"><option value="none">一次</option><option value="daily">每天</option><option value="weekly">每周</option></select></label>':''}<div class="v58-form-actions"><button type="button" data-action="close-modal">取消</button><button class="btn primary">保存</button></div></form></div>`;
+ const f=root.querySelector('form');
+ if(f.elements.freq)f.elements.freq.value=x.frequency==='legacy'?'none':x.frequency;
+ f.onsubmit=ev=>{ev.preventDefault();try{
+ const freq=f.elements.freq?.value||'none';
+ db=ZhoujiLists.edit(db,type,id,f.elements.title.value,freq);
+ if(freq!==x.frequency)detach(type,id);
+ save();closeModal();render();
+ }catch(err){toast(err.message)}};
+}
+function copyPlans(rows){
+ let n=0;
+ for(const {date,slot,plan} of rows){
+  if(!plan||db.entries.some(e=>e.date===date&&e.slot===slot&&e.plan&&['categoryId','start','duration','note'].every(k=>e.plan[k]===plan[k])))continue;
+  db.entries.push({id:uid(),date,slot,plan:{...plan,parts:[...(plan.parts||[])]},actual:null,status:'planned'});n++;
+ }
+ if(n)save();closeModal();render();toast(n?'已复制 '+n+' 项计划':'没有可复制的新计划');
+}
+function copyPrevious(){
+ const dates=weekDates();
+ const rows=db.entries.filter(e=>e.plan&&dates.includes(iso(addDays(parseDate(e.date),7)))).map(e=>({...e,date:iso(addDays(parseDate(e.date),7))}));
+ if(!rows.length)return toast('上一周没有计划');
+ if(confirm('复制上周计划到当前周？保留已有日程并跳过相同计划。'))copyPlans(rows);
+}
+function removeEntry(e){
+ db.entries=db.entries.filter(x=>x.id!==e.id);save();closeModal();render();
+ toast('日程已删除');
+ const undo=document.createElement('button');undo.className='undo6';undo.textContent='撤销';
+ document.querySelector('#toast-root .toast').append(' ',undo);
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>undo.parentNode?.remove(),6000);
+ undo.onclick=()=>{
+  undo.disabled=true;undo.onclick=null;
+  if(db.entries.some(x=>x.id===e.id))return toast('日程已存在');
+  const restored={...e,id:uid()};
+  if(e.link&&(!origin(e.link)||scheduled(e.link.type,origin(e.link))))delete restored.link;
+  db.entries.push(restored);save();render();toast('已恢复日程');
+ };
+}
+function breakdown(s){
+ const rows=db.entries.filter(e=>dateWithin(e.date,statsMode)),days={},cats=new Map();
+ const get=id=>{if(!cats.has(id))cats.set(id,[0,0]);return cats.get(id)};
+ const first=statsMode==='week'?weekAnchor:parseDate(statsMonth+'-01');
+ const size=statsMode==='week'?7:new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+ for(let i=0;i<size;i++)days[iso(addDays(first,i))]=0;
+ for(const e of rows){
+  if(e.plan)get(e.plan.categoryId)[0]+=e.plan.duration;
+  if(e.actual&&['done','partial'].includes(e.status)){get(e.actual.categoryId)[1]+=e.actual.duration;days[e.date]+=e.actual.duration}
+ }
+ const diff=n=>(n>0?'+':'')+n;
+ const max=Math.max(1,...Object.values(days));
+ return `<section class="paper stats-card"><h2 class="section-title">计划与实际 · 分钟</h2>
+ <p>${s.plannedMins} 计划　${s.totalMins} 实际　差额 ${diff(s.totalMins-s.plannedMins)}</p>
+ <p class="helper">全部完成 ${rows.filter(e=>e.status==='done').length}　部分完成 ${rows.filter(e=>e.status==='partial').length}　临时活动 ${rows.filter(e=>!e.plan&&e.actual).length}<br>执行比例仅统计有计划的事项，含部分完成。</p>
+ <div class="compare"><b>分类</b><b>计划</b><b>实际</b><b>差额</b></div>
+ ${[...cats].sort((a,b)=>b[1][1]-a[1][1]).map(([id,[p,a]])=>`<div class="compare"><span>${escapeHtml(catById(id).name)}</span><span>${p}</span><b>${a}</b><span>${diff(a-p)}</span></div>`).join('')}
+ <h3>每日投入 · 分钟</h3><div class="daily6">${Object.entries(days).map(([d,v])=>`<span>${v||'–'}<i style="height:${Math.max(1,82*v/max)}px"></i>${d.slice(-2)}日</span>`).join('')}</div></section>`;
+}
+
 function renderChecklist(type){
- const someday=type==='someday',items=db.checklists[type]||[],active=items.filter(x=>x.frequency!=='none'||!x.completed),done=items.filter(x=>x.frequency==='none'&&x.completed);
+ const someday=type==='someday',items=db.checklists[type]||[],active=items.filter(x=>!ZhoujiLists.isCompleted(x)),done=items.filter(x=>ZhoujiLists.isCompleted(x));
  const label={none:'一次',daily:'每天',weekly:'每周',legacy:'待选择'};
- const row=(item,index)=>{const completed=ZhoujiLists.isCompleted(item),legacy=item.frequency==='legacy',date=checklistDate(item);return`<div class="check-item ${completed?'period-done':''}"><button class="check-done" data-action="list-${completed||item.completed?'undo':'complete'}" data-list="${type}" data-id="${escapeHtml(item.id)}" aria-label="${completed||item.completed?'撤销完成':'完成'}${escapeHtml(item.title)}">${completed||item.completed?'↶':'✓'}</button><div class="check-title">${escapeHtml(item.title)}<div class="check-meta">${escapeHtml(date)}${someday?` · ${label[item.frequency]}${item.count?` · ${item.count}次`:''}${legacy?' · 请编辑选择周期':''}`:''}</div></div><div class="check-actions"><button data-action="list-up" data-list="${type}" data-id="${escapeHtml(item.id)}" ${index===0?'disabled':''} title="上移">↑</button><button data-action="list-down" data-list="${type}" data-id="${escapeHtml(item.id)}" title="下移">↓</button><button data-action="list-edit" data-list="${type}" data-id="${escapeHtml(item.id)}">编辑</button><button data-action="list-delete" data-list="${type}" data-id="${escapeHtml(item.id)}">删除</button></div></div>`};
- return `<section class="paper list-page"><div class="list-head"><h2>${someday?'待定事项':'生活事务'}</h2></div><div class="list-add"><input class="control" id="list-new-title" maxlength="200" placeholder="输入事项名称">${someday?'<select class="control list-frequency" id="list-new-frequency"><option value="none">一次</option><option value="daily">每天</option><option value="weekly">每周</option></select>':''}<button class="btn primary" data-action="list-add" data-list="${type}">添加</button></div><div class="check-items">${active.length?active.map(row).join(''):'<div class="check-empty">还没有事项</div>'}</div>${done.length?`<details class="completed-group"><summary>已完成 ${done.length} 项</summary>${done.map((item,index)=>row(item,index)).join('')}</details>`:''}</section>`
+ const row=(item,index)=>{const completed=ZhoujiLists.isCompleted(item),legacy=item.frequency==='legacy',date=checklistDate(item);return`<div class="check-item ${completed?'period-done':''}"><button class="check-done" data-action="list-${completed||item.completed?'undo':'complete'}" data-list="${type}" data-id="${escapeHtml(item.id)}" aria-label="${completed||item.completed?'撤销完成':'完成'}${escapeHtml(item.title)}">${completed||item.completed?'↶':''}</button><div class="check-title">${escapeHtml(item.title)}<div class="check-meta">${escapeHtml(date)}${someday?` · ${label[item.frequency]}${item.count?` · ${item.count}次`:''}${legacy?' · 请编辑选择周期':''}`:''}</div></div>${linkButton(type,item)}<div class="check-actions"><button data-action="list-up" data-list="${type}" data-id="${escapeHtml(item.id)}" ${index===0?'disabled':''} title="上移">↑</button><button data-action="list-down" data-list="${type}" data-id="${escapeHtml(item.id)}" title="下移">↓</button><button data-action="list-edit" data-list="${type}" data-id="${escapeHtml(item.id)}">编辑</button><button data-action="list-delete" data-list="${type}" data-id="${escapeHtml(item.id)}">删除</button></div></div>`};
+ return `<section class="paper list-page"><div class="list-head"><h2>${someday?'待定事项':'生活事务'}</h2></div><div class="list-add"><input class="control" id="list-new-title" maxlength="200" placeholder="输入事项名称">${someday?'<select class="control list-frequency" id="list-new-frequency"><option value="none">一次</option><option value="daily">每天</option><option value="weekly">每周</option></select>':''}<button class="btn primary" data-action="list-add" data-list="${type}">添加</button></div><div class="check-items">${!someday&&items.length>5?'<input class="control" id="find-errands" placeholder="搜索生活事务">':''}${active.length?[false,true].map(flag=>{const group=active.filter(x=>!!scheduled(type,x)===flag);return group.length?`<h3 class="group-label">${flag?'已安排':'尚未安排'} <b>${group.length}</b></h3>${group.map(x=>row(x,items.indexOf(x))).join('')}`:''}).join(''):'<div class="check-empty">还没有事项</div>'}</div>${done.length?`<details class="completed-group"><summary>已完成 ${done.length} 项</summary>${done.map(item=>row(item,items.indexOf(item))).join('')}</details>`:''}</section>`
 }
 function addChecklistItem(type){const input=document.getElementById('list-new-title'),title=input?.value||'',frequency=document.getElementById('list-new-frequency')?.value||'none';try{db=ZhoujiLists.add(db,type,title,frequency,uid);save();render();document.getElementById('list-new-title')?.focus();toast('事项已添加')}catch(e){toast(e.message)}}
 function checklistItem(type,id){return db.checklists[type]?.find(item=>item.id===id)}
 function renderWeek(){
  const first=monday(new Date()),offset=Math.round((weekAnchor-first)/86400000/7),preset=[0,-1,1,2].includes(offset)?String(offset):'';
- const entries=db.entries.filter(e=>e.date>=iso(weekAnchor)&&e.date<=iso(addDays(weekAnchor,6)));
- const plans=entries.filter(e=>e.plan).length,records=entries.filter(e=>e.actual&&(e.status==='done'||e.status==='partial'));
- const total=records.reduce((v,e)=>v+e.actual.duration,0);
  return `<section class="paper week-paper">
- <div class="bar week-bar"><div class="date-nav"><button class="btn icon nav-arrow" data-action="week-prev" title="上一周" aria-label="上一周">‹</button><div class="date-range">${fmtRange()}</div><span class="week-count">${weekAnchor.getFullYear()}年第${isoWeekNumber(weekAnchor)}周</span><button class="btn icon nav-arrow" data-action="week-next" title="下一周" aria-label="下一周">›</button></div></div>
+ <div class="bar week-bar"><div class="date-nav"><button class="btn icon nav-arrow" data-action="week-prev" title="上一周" aria-label="上一周">‹</button><div class="date-range">${fmtRange()}</div><span class="week-count">${addDays(weekAnchor,3).getFullYear()}年第${isoWeekNumber(weekAnchor)}周</span><button class="btn icon nav-arrow" data-action="week-next" title="下一周" aria-label="下一周">›</button></div></div>
  <div class="week-tools"><div class="seg quick-weeks">${[[-1,'上周'],[0,'本周'],[1,'下周'],[2,'下下周']].map(([o,n])=>`<button class="${preset===String(o)?'selected':''}" data-action="preset" data-offset="${o}">${n}</button>`).join('')}</div>
- <div class="week-tools-end"><span class="week-summary"><b>${plans}</b>项计划 <i></i><b>${records.filter(e=>e.status==='done').length}</b>次完成 <i></i><b>${records.filter(e=>e.status==='partial').length}</b>次部分完成 <i></i><b>${entries.filter(e=>e.plan&&!e.actual&&e.status!=='skipped'&&e.status!=='partial'&&e.date<iso(new Date())).length}</b>待记录 <i></i><b>${entries.filter(e=>e.plan&&!e.actual&&e.status!=='skipped'&&e.status!=='partial'&&e.date>=iso(new Date())).length}</b>未进行 <i></i><b>${dur(total)}</b>实际</span><button class="btn small print-btn" data-action="print">打印</button></div></div>
+ <button class="week-copy" data-action="copy-week">复制上周</button><button class="btn small print-btn" data-action="print">打印</button></div>
  <div class="schedule-mobile"><div class="mobile-slot-head"><div></div>${SLOTS.map(slot=>`<div>${SLOT_NAMES[slot]}</div>`).join('')}</div>${weekDates().map((date,i)=>{const today=date===iso(new Date());
  const dateItems=db.entries.filter(e=>e.date===date),count=dateItems.filter(e=>e.actual).length;
  return `<div class="mobile-day-row ${today?'is-today':''}">
-   <div class="day ${today?'today':''}"><div class="dayname">${DAYS[i]}</div><div class="daydate">${fmtShort(date)}</div>${today?'<div class="today-tag">今天</div>':''}
+   <div data-v58-day="${date}" role="button" tabindex="0" aria-label="查看${date}全部日程" title="查看全天日程" class="day ${today?'today':''}"><div class="dayname">${DAYS[i]}</div><div class="daydate">${fmtShort(date)}</div>${today?'<div class="today-tag">今天</div>':''}
    ${count?`<span class="day-done">✓${count}</span>`:''}</div>${SLOTS.map(slot=>renderCell(date,slot)).join('')}</div>`}).join('')}</div>
- <div class="schedule-desktop"><div class="desktop-week-head"><div></div>${weekDates().map((date,i)=>`<div class="desktop-date ${date===iso(new Date())?'today':''}">${DAYS[i]}<small>${fmtShort(date)}</small></div>`).join('')}</div>${SLOTS.map(slot=>`<div class="desktop-slot-row"><div class="desktop-slot-name">${SLOT_NAMES[slot]}</div>${weekDates().map(date=>renderCell(date,slot)).join('')}</div>`).join('')}</div>
- <div class="legend"><span><i class="dot plan"></i>计划中</span><span><i class="dot done"></i>已完成</span></div></section>`
+ <div class="schedule-desktop"><div class="desktop-week-head"><div></div>${weekDates().map((date,i)=>`<div data-v58-day="${date}" role="button" tabindex="0" aria-label="查看${date}全部日程" title="查看全天日程" class="desktop-date ${date===iso(new Date())?'today':''}">${DAYS[i]}<small>${fmtShort(date)}</small></div>`).join('')}</div>${SLOTS.map(slot=>`<div class="desktop-slot-row"><div class="desktop-slot-name">${SLOT_NAMES[slot]}</div>${weekDates().map(date=>renderCell(date,slot)).join('')}</div>`).join('')}</div>
+ <div class="legend"><span>点多项格展开 · ○ 计划</span><span>✓ 完成</span><span>◐ 部分</span><span>– 未做</span><span>! 补记</span></div></section>`
 }
 function renderCell(date,slot){
   const entries=db.entries.filter(x=>x.date===date&&x.slot===slot).sort((a,b)=>(a.plan?.start||a.actual?.start||'99:99').localeCompare(b.plan?.start||b.actual?.start||'99:99'));
-  const label=`添加${date}${SLOT_NAMES[slot]}的活动`;
-  return `<div class="cell ${entries.length?'':'is-empty'}" data-count="${entries.length}" style="--item-count:${entries.length||1};--dense-font:${Math.max(6,Math.min(11,Math.floor(58/Math.max(1,entries.length))))}px"><div class="cell-panel"><button class="v58-cell-add" data-action="new-cell" data-date="${date}" data-slot="${slot}" aria-label="${label}" title="${label}"><span aria-hidden="true">+</span></button><div class="cell-list">${entries.map(renderEvent).join('')}</div></div></div>`;
+  const compact=entries.length>=(matchMedia('(max-width:850px)').matches?2:4);
+  const label=compact?`查看或添加${date}${SLOT_NAMES[slot]}的活动`:`添加${date}${SLOT_NAMES[slot]}的活动`;
+  return `<div class="cell ${entries.length>6?"packed":""} ${entries.length?'':'is-empty'} ${compact?'compact':''} ${date===iso(new Date())?'today':''}" data-count="${entries.length}" style="--item-count:${entries.length||1}"><div class="cell-panel"><button class="v58-cell-add" ${compact?`data-v58-day="${date}"`:'data-action="new-cell"'} data-date="${date}" data-slot="${slot}" aria-label="${label}" title="${label}"><span aria-hidden="true">+</span></button><div class="cell-list">${entries.map(e=>renderEvent(e)).join('')}</div></div></div>`;
 }
+matchMedia('(max-width:850px)').addEventListener('change',()=>{if(page==='week')render()});
 let v58DayTrigger=null;
 function closeDayView(){
   document.getElementById('modal-root').innerHTML='';
@@ -559,7 +865,7 @@ function openDayView(date,trigger){
   if(trigger)v58DayTrigger=trigger;
   const groups=SLOTS.map(slot=>{
     const entries=db.entries.filter(x=>x.date===date&&x.slot===slot).sort((a,b)=>(a.plan?.start||a.actual?.start||'99:99').localeCompare(b.plan?.start||b.actual?.start||'99:99'));
-    return `<section class="v58-period"><div class="v58-period-head"><h4>${SLOT_NAMES[slot]}</h4><button class="btn small" data-action="new-cell" data-date="${date}" data-slot="${slot}">添加</button></div><div class="v58-day-list">${entries.map(renderEvent).join('')||'<p>暂无活动</p>'}</div></section>`;
+    return `<section class="v58-period" data-period="${slot}"><div class="v58-period-head"><h4>${SLOT_NAMES[slot]}</h4><button class="btn small" data-action="new-cell" data-date="${date}" data-slot="${slot}">添加</button></div><div class="v58-day-list">${entries.map(x=>renderEvent(x,true)).join('')||'<p>暂无活动</p>'}</div></section>`;
   }).join('');
   const root=document.getElementById('modal-root');
   root.innerHTML=`<div class="overlay v58-overlay"><div class="dialog v58-day" role="dialog" aria-modal="true" aria-label="${date}的日程"><div class="dialog-head"><h3>${date} 的日程</h3><button class="x-btn" data-v58-close aria-label="关闭">×</button></div><div class="dialog-body">${groups}</div></div></div>`;
@@ -567,10 +873,16 @@ function openDayView(date,trigger){
   overlay.addEventListener('click',e=>{if(e.target===overlay)closeDayView();});
   overlay.addEventListener('click',e=>{if(e.target.closest('[data-action="quick-done"]'))setTimeout(()=>{if(root.querySelector('.v58-day'))openDayView(date,null);},0);});
   root.querySelector('[data-v58-close]').focus();
+  if(trigger?.dataset.slot)root.querySelectorAll('[data-period]').forEach(el=>{if(el.dataset.period===trigger.dataset.slot)el.scrollIntoView({block:'nearest'})});
 }
 const v58Render=render;
 render=function(){
   v58Render();
+  if(page==='week'){
+   document.querySelectorAll('.compact .event-main').forEach(b=>b.tabIndex=-1);
+   document.querySelectorAll('.compact .event-quick').forEach(b=>b.tabIndex=-1);
+  }
+  if(page==='settings')document.getElementById('content').insertAdjacentHTML('beforeend','<p class="helper" style="text-align:center">周迹　6.0.0 · 本地优先存储</p>');
   if(page!=='week')return;
   const dates=weekDates();
   document.querySelectorAll('.mobile-day-row .day').forEach((el,i)=>{el.dataset.v58Day=dates[i];el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',dates[i]+'的全部日程');});
@@ -579,7 +891,7 @@ render=function(){
 document.addEventListener('click',e=>{const close=e.target.closest('[data-v58-close]');if(close){e.preventDefault();e.stopPropagation();closeDayView();return;}const day=e.target.closest('[data-v58-day]');if(day){e.preventDefault();e.stopPropagation();openDayView(day.dataset.v58Day,day);}},true);
 document.addEventListener('keydown',e=>{const day=e.target.closest('[data-v58-day]');if(day&&day.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDayView(day.dataset.v58Day,day);}if(e.key==='Escape'&&document.querySelector('.v58-day'))closeDayView();});
 function eventHeight(minutes){return Math.min(72,46+Math.round(Math.max(0,Number(minutes)||0)*.18))}
-function renderEvent(e){
+function renderEvent(e,detail=false){
  const r=e.actual||e.plan,c=catById(r.categoryId),hasPlan=!!e.plan,hasActual=!!e.actual;
  const status=e.status==='skipped'?'未做':e.status==='partial'?'部分':hasActual?'完成':(e.date<iso(new Date())?'补记':'计划');
  let info='';if(e.status==='skipped')info=`计${e.plan?.duration??0}`;
@@ -587,18 +899,18 @@ function renderEvent(e){
  else info=`计${e.plan.duration}`;
  if(hasActual&&e.actual.parts?.length>1)info+=` · ${e.actual.parts.length}段`;
  const when=(hasActual?e.actual.start||e.plan?.start:e.plan?.start)||'';
- const bg=color(c.color),title=escapeHtml(r.title||c.name),type=e.status==='skipped'?'skip':e.status==='partial'?'partial':hasActual?'done':'planned',hasQuick=hasPlan&&!hasActual&&e.status!=='skipped';
+ const bg=color(c.color),title=escapeHtml(c.name),type=e.status==='skipped'?'skip':e.status==='partial'?'partial':hasActual?'done':'planned',hasQuick=hasPlan&&!hasActual&&e.status!=='skipped';
  const exceptionalStatus=e.status==='skipped'||e.status==='partial'?`<span class="event-status ${type}">${status}</span>`:'';
- return `<div class="event event-${type} ${hasQuick?'has-quick':''}" style="--event-color:${bg};--event-bg:${bg}2A;--event-height:${eventHeight(r.duration)}px" title="${escapeHtml(c.name)} · ${title} · ${status}"><button class="event-main" data-action="edit-entry" data-id="${escapeHtml(e.id)}" title="查看和修改${title}"><span class="event-top"><span class="event-title">${iconSvg(c.icon,'event-cat-icon')}<span class="event-title-text">${title}</span></span>${exceptionalStatus}</span><span class="event-detail">${when?`<span class="event-time">${escapeHtml(when)}</span>`:''}<span class="event-duration">${escapeHtml(info)}</span></span></button>${hasQuick?`<button class="event-quick" data-action="quick-done" data-id="${escapeHtml(e.id)}" aria-label="按计划完成${title}" title="按计划完成">✓</button>`:''}</div>`;
+ return `<div class="event event-${type} ${status==='补记'?'late':''} ${hasQuick?'has-quick':''}" style="--event-color:${bg};--event-bg:${bg}2A;--event-height:${eventHeight(r.duration)}px;--category-font:${Math.max(6,Math.min(11,Math.floor(42/Math.max(1,[...c.name].length))))}px" title="${title} · ${status}"><button class="event-main" data-action="edit-entry" data-id="${escapeHtml(e.id)}" title="查看和修改${title}"><span class="event-top"><span class="event-title">${iconSvg(c.icon,'event-cat-icon')}<span class="event-title-text">${title}</span></span>${exceptionalStatus}</span>${detail&&origin(e.link)?`<span class="check-meta">${linkedTitle(e.link)}</span>`:''}<span class="event-detail">${when?`<span class="event-time">${escapeHtml(when)}</span>`:''}<span class="event-duration">${escapeHtml(info)}</span></span></button>${hasQuick?`<button class="event-quick" data-action="quick-done" data-id="${escapeHtml(e.id)}" aria-label="按计划完成${title}" title="按计划完成">${status==='补记'?'!':'○'}</button>`:`<span class="state6" aria-label="${status}">${type==='done'?'✓':type==='partial'?'◐':'–'}</span>`}</div>`;
 }
 function dateWithin(date,mode){if(mode==='week'){const a=iso(weekAnchor),b=iso(addDays(weekAnchor,6));return date>=a&&date<=b}return date.slice(0,7)===statsMonth}
 function computeStats(mode){const list=db.entries.filter(e=>dateWithin(e.date,mode)),actual=list.filter(e=>!!e.actual&&(e.status==='done'||e.status==='partial')),plans=list.filter(e=>!!e.plan),donePlans=plans.filter(e=>e.status==='done'||e.status==='partial');
 const group=db.categories.map(c=>({category:c,items:actual.filter(e=>e.actual.categoryId===c.id)})).map(g=>({...g,count:g.items.length,parts:g.items.reduce((a,e)=>a+(e.actual.parts?.length||1),0),minutes:g.items.reduce((a,e)=>a+e.actual.duration,0)})).filter(g=>g.count);
 return{actualCount:actual.length,fragmentCount:actual.reduce((a,e)=>a+(e.actual.parts?.length||1),0),totalMins:actual.reduce((a,e)=>a+e.actual.duration,0),plannedCount:plans.length,plannedMins:plans.reduce((a,e)=>a+e.plan.duration,0),doneCount:donePlans.length,skippedCount:plans.filter(e=>e.status==='skipped').length,pendingCount:plans.filter(e=>e.status==='planned').length,group}}
 function renderStats(){const s=computeStats(statsMode),max=Math.max(1,...s.group.map(g=>g.minutes)),monthLabel=`${statsMonth.slice(0,4)}年${Number(statsMonth.slice(5))}月`;
-return `<section class="paper"><div class="bar"><div><h2>时间统计</h2><div class="info">只统计确认过的实际记录；计划时长单独列出</div></div><div class="bar-right"><div class="seg"><button data-action="stat-mode" data-mode="week" class="${statsMode==='week'?'selected':''}">当前查看周</button><button data-action="stat-mode" data-mode="month" class="${statsMode==='month'?'selected':''}">按月</button></div></div></div><div class="bar" style="border-top:1px solid var(--line);padding-top:11px;padding-bottom:11px"><div style="font-weight:750;font-size:13px">${statsMode==='week'?fmtRange():monthLabel}</div><div class="bar-right">${statsMode==='month'?`<button class="btn small" data-action="month-prev">‹ 上月</button><input type="month" class="control" id="month-select" style="width:145px;min-height:33px;padding:6px" value="${statsMonth}"><button class="btn small" data-action="month-next">下月 ›</button>`:`<button class="btn small" data-action="week-prev">‹ 上周</button><button class="btn small" data-action="week-next">下周 ›</button><button class="btn small" data-action="preset" data-offset="0">本周</button>`}</div></div></section>
+return `<section class="paper"><div class="bar"><div><h2>时间统计</h2><div class="info">只统计确认过的实际记录；计划时长单独列出</div></div><div class="bar-right"><div class="seg"><button data-action="stat-mode" data-mode="week" class="${statsMode==='week'?'selected':''}">按周</button><button data-action="stat-mode" data-mode="month" class="${statsMode==='month'?'selected':''}">按月</button></div></div></div><div class="bar" style="border-top:1px solid var(--line);padding-top:11px;padding-bottom:11px"><div style="font-weight:750;font-size:13px">${statsMode==='week'?fmtRange():monthLabel}</div><div class="bar-right">${statsMode==='month'?`<button class="btn small" data-action="month-prev">‹ 上月</button><input type="month" class="control" id="month-select" style="width:145px;min-height:33px;padding:6px" value="${statsMonth}"><button class="btn small" data-action="month-next">下月 ›</button>`:`<button class="btn small" data-action="week-prev">‹ 上周</button><button class="btn small" data-action="week-next">下周 ›</button><button class="btn small" data-action="preset" data-offset="0">本周</button>`}</div></div></section>
 <div class="stat-grid"><div class="metric"><div class="value">${s.actualCount}</div><div class="label">实际完成次数</div><div class="aside">含临时活动 · ${s.fragmentCount}个记录片段</div></div><div class="metric"><div class="value">${dur(s.totalMins)}</div><div class="label">实际投入时间</div><div class="aside">只计算已记录的时长</div></div><div class="metric"><div class="value">${s.plannedCount}</div><div class="label">计划活动次数</div><div class="aside">计划合计 ${dur(s.plannedMins)}</div></div><div class="metric"><div class="value">${s.plannedCount?Math.round(s.doneCount/s.plannedCount*100)+'%':'—'}</div><div class="label">计划已执行比例</div><div class="aside">已执行 ${s.doneCount} · 待确认 ${s.pendingCount} · 未做 ${s.skippedCount}</div></div></div>
-<section class="paper stats-card"><h2 class="section-title">实际时间按分类统计</h2>${!s.group.length?'<div class="empty-state"><div class="empty-icon">◷</div>当前范围还没有确认过的实际活动。<br>先在时间表中点“按计划完成”，或直接添加实际记录。</div>':`<div class="stats-head"><div>分类</div><div>次数</div><div>总时长</div><div>时间占比</div></div>${s.group.map(g=>`<div class="stats-row"><div class="cname"><span class="stats-cat-icon" style="color:${color(g.category.color)}">${iconSvg(g.category.icon)}</span>${escapeHtml(g.category.name)}</div><div>${g.count}项${g.parts!==g.count?`<div class="smallnote">${g.parts}次片段</div>`:''}</div><div><b>${dur(g.minutes)}</b></div><div><span class="smallnote">${s.totalMins?Math.round(g.minutes/s.totalMins*100):0}%</span><div class="track" style="margin-top:6px"><div class="track-fill" style="background:${color(g.category.color)};width:${Math.round(g.minutes/max*100)}%"></div></div></div></div>`).join('')}`}</section><p class="footnote">“部分完成”计为一次实际活动。碎片记录可把5+10+8分钟合并为一项活动，实际时长23分钟；“未进行”和“待记录”不计入实际时长。跨月份按活动发生的日期归属月份。</p>`}
+${breakdown(s)}<section class="paper stats-card"><h2 class="section-title">实际时间按分类统计</h2>${!s.group.length?'<div class="empty-state"><div class="empty-icon">◷</div>当前范围还没有确认过的实际活动。<br>先在时间表中点“按计划完成”，或直接添加实际记录。</div>':`<div class="stats-head"><div>分类</div><div>次数</div><div>总时长</div><div>时间占比</div></div>${s.group.map(g=>`<div class="stats-row"><div class="cname"><span class="stats-cat-icon" style="color:${color(g.category.color)}">${iconSvg(g.category.icon)}</span>${escapeHtml(g.category.name)}</div><div>${g.count}项${g.parts!==g.count?`<div class="smallnote">${g.parts}次片段</div>`:''}</div><div><b>${dur(g.minutes)}</b></div><div><span class="smallnote">${s.totalMins?Math.round(g.minutes/s.totalMins*100):0}%</span><div class="track" style="margin-top:6px"><div class="track-fill" style="background:${color(g.category.color)};width:${Math.round(g.minutes/max*100)}%"></div></div></div></div>`).join('')}`}</section><p class="footnote">“部分完成”计为一次实际活动。碎片记录可把5+10+8分钟合并为一项活动，实际时长23分钟；“未进行”和“待记录”不计入实际时长。跨月份按活动发生的日期归属月份。</p>`}
 function palettePicker(cat){return `<div class="palette-picker"><div class="palette-caption">为「${escapeHtml(cat.name)}」挑一个喜欢的颜色 · 点击即保存</div>${COLOR_GROUPS.map(g=>`<div class="palette-group"><span class="palette-group-label">${g.name}</span><div class="palette-dots">${g.colors.map(([name,hex])=>`<button class="palette-dot ${cat.color.toLowerCase()===hex.toLowerCase()?'is-selected':''}" style="--swatch:${hex}" data-action="pick-color" data-id="${escapeHtml(cat.id)}" data-color="${hex}" title="${name}" aria-label="${name}${cat.color.toLowerCase()===hex.toLowerCase()?'（当前颜色）':''}">${cat.color.toLowerCase()===hex.toLowerCase()?'✓':''}</button>`).join('')}</div></div>`).join('')}<label class="custom-color">自选其他颜色 <input type="color" value="${color(cat.color)}" data-action="cat-color" data-id="${escapeHtml(cat.id)}" aria-label="自定义${escapeHtml(cat.name)}的颜色"></label></div>`}
 function iconPicker(cat){return `<div class="icon-picker" aria-label="分类图标选择"><div class="icon-caption">为「${escapeHtml(cat.name)}」选择图标 · 点击即保存</div><div class="icon-grid">${ICONS.map(([name,label])=>`<button type="button" class="icon-choice ${cat.icon===name?'is-selected':''}" data-action="pick-icon" data-id="${escapeHtml(cat.id)}" data-icon="${name}" title="${label}" aria-label="${label}">${iconSvg(name)}<span>${label}</span></button>`).join('')}</div></div>`}
 function distinctColorFor(name,index){
@@ -620,20 +932,20 @@ function distinctColorFor(name,index){
 function rgbDistance(a,b){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=p(a),y=p(b);return Math.sqrt(x.reduce((s,v,i)=>s+(v-y[i])**2,0))}
 function autoColors(){if(!window.confirm('为目前所有分类重新分配易区分的颜色？已有自选颜色也会改变。'))return;
  const used=[];db.categories.forEach((c,i)=>{let target=distinctColorFor(c.name,i);if(used.some(v=>rgbDistance(v,target)<88)){const choices=['#4C70D2','#E07D44','#169EAD','#8E60C8','#CE5F88','#329069','#AC7B36','#D6534D','#667EA9','#8D9B42','#B65AAB','#66847A','#8090A2'];target=choices.filter(v=>!used.includes(v)).sort((a,b)=>Math.min(...used.map(v=>rgbDistance(v,b)))-Math.min(...used.map(v=>rgbDistance(v,a))))[0]||PALETTE[(i*7)%PALETTE.length]}c.color=target;used.push(target)});save();render();toast('已为现有分类重新配色')}
-function renderSettings(){return `<div class="panel-grid"><section class="paper panel-pad"><div class="settings-section-head"><div><span class="eyebrow">CUSTOMIZE YOUR WEEK</span><h2 class="section-title">分类、图标与排序</h2></div><span class="palette-count">24 款图标 · 30 种颜色</span></div><p class="helper compact-desc">按住左侧 ⠿ 拖动分类上下排序；点击图标可更换样式。顺序会同步到活动选择和统计。</p><button class="btn soft auto-color" data-action="auto-colors">✦ 为现有分类一键配色</button><div class="cat-items" id="category-sort-list">${db.categories.map(c=>`<div class="cat-block" data-category-id="${escapeHtml(c.id)}"><div class="cat-item"><button type="button" class="drag-handle" data-drag-id="${escapeHtml(c.id)}" aria-label="拖动排序：${escapeHtml(c.name)}" title="按住上下拖动">⠿</button><button type="button" class="cat-icon-preview" style="color:${color(c.color)}" data-action="icon-toggle" data-id="${escapeHtml(c.id)}" aria-label="更换${escapeHtml(c.name)}图标">${iconSvg(c.icon)}</button><button class="cat-color-preview" style="--swatch:${color(c.color)}" data-action="palette-toggle" data-id="${escapeHtml(c.id)}" aria-label="选择${escapeHtml(c.name)}的颜色" title="选择颜色"></button><input type="text" value="${escapeHtml(c.name)}" data-role="cat-name" data-id="${escapeHtml(c.id)}" maxlength="40" aria-label="分类名称"><button class="btn small color-open" data-action="palette-toggle" data-id="${escapeHtml(c.id)}">配色</button><button class="remove" data-action="cat-delete" data-id="${escapeHtml(c.id)}" title="删除分类" aria-label="删除${escapeHtml(c.name)}">×</button></div>${paletteOpenCatId===c.id?palettePicker(c):''}${iconOpenCatId===c.id?iconPicker(c):''}</div>`).join('')}</div><div class="newcat"><input type="text" class="control" id="newcat-name" placeholder="新增分类，如阅读、散步" maxlength="40"><button class="btn primary" data-action="cat-add">＋ 新增</button></div><p class="helper compact-desc">图标和颜色支持单独修改；已经使用的分类不能直接删除。</p></section>
- <section class="paper panel-pad"><div class="settings-section-head"><div><span class="eyebrow">DATA & BACKUP</span><h2 class="section-title">导入与导出</h2></div></div><p class="helper compact-desc">本地优先保存。完整备份请使用 JSON；Excel/WPS 编辑使用 CSV。</p><div class="data-actions"><button class="btn" data-action="download-template">↓ CSV 导入模板</button><button class="btn" data-action="export-csv">↓ 导出 CSV</button><button class="btn primary" data-action="export-json">↓ 完整 JSON 备份</button><button class="btn" data-action="start-import">↑ 导入 CSV / JSON</button></div><div class="tip"><b>JSON：</b>包含计划、实际、两个清单、分类配色、图标和排序；可选择合并或替换。<br><b>CSV：</b>追加导入活动，重复导入可能产生重复记录。</div><div class="text-backup-tools"><button class="btn" data-action="backup-text" data-mode="json">📋 文本备份（APK通用）</button><button class="btn" data-action="backup-text" data-mode="import">📥 粘贴备份恢复</button></div>${backupMode?`<section class="text-backup-area"><h3>${backupMode==='import'?'粘贴 JSON 备份并恢复':backupMode==='csv'?'CSV 文本导出':backupMode==='template'?'CSV 导入模板':'JSON 备份文本'}</h3><p class="helper">${backupMode==='import'?'将此前备份的完整 JSON 文本粘贴到下方，点击导入。':'点击「复制全文」，可粘贴到其他应用保存为文本。也可以长按文本手动全选复制。'}</p><textarea id="backup-text-area" class="control" rows="8" spellcheck="false" placeholder="${backupMode==='import'?'在这里粘贴完整的 JSON 备份数据':''}">${backupMode==='import'?'':escapeHtml(backupMode==='csv'?exportCSVText():backupMode==='template'?templateCSV():JSON.stringify({...db,exportedAt:new Date().toISOString(),app:'周迹'},null,2))}</textarea><div class="text-backup-actions">${backupMode==='import'?'<button class="btn primary" data-action="backup-import-text">开始导入</button>':'<button class="btn primary" data-action="backup-copy">复制全文</button><button class="btn" data-action="backup-select">全选文本</button>'}<button class="btn" data-action="backup-close">关闭</button></div></section>`:''}<h2 class="section-title" style="margin-top:24px">计划与记录的关系</h2><ol class="tips-steps"><li>先填写计划，尚不计入实际统计。</li><li>按计划完成时点击 ✓，记录实际时长。</li><li>计划和实际独立保存，可以在活动详情中调整实际时长。</li><li>「工／休」切换工作日和休息日，「＋碎」记录上午、下午的碎片活动。</li></ol><div class="tip">当前：${db.entries.length} 条活动 · ${db.categories.length} 个分类 · ${db.offDays.length} 个休息日。<br>${memoryOnly?'⚠️ 本地保存受限，请导出 JSON 备份。':'已开启本地自动保存。建议每周备份一次。'}</div></section></div>`}
-function renderSyncPanel(){const s=syncRuntime?.status()||{configured:false,signedIn:false,pending:0,conflicts:0,online:navigator.onLine};const last=s.lastSyncAt?new Date(s.lastSyncAt).toLocaleString():'尚未同步';return `<section class="paper panel-pad sync-panel"><div class="settings-section-head"><div><span class="eyebrow">ACCOUNT & SYNC</span><h2 class="section-title">账户与同步</h2></div></div>${!s.configured?'<p class="helper">独立周迹云项目尚未配置；当前仍完整离线可用，不会连接“随记”的任何项目。</p>':s.signedIn?`<p class="helper">已登录：${escapeHtml(s.email)}</p><div class="sync-state"><span class="sync-pill ${s.online?'ok':'warn'}">${s.online?'在线':'离线'}</span><span class="sync-pill ${s.pending?'warn':'ok'}">待上传 ${s.pending}</span><span class="sync-pill ${s.conflicts?'warn':'ok'}">冲突 ${s.conflicts}</span><span class="sync-pill">${s.busy?'同步中…':'最近：'+escapeHtml(last)}</span></div><div class="sync-actions"><button class="btn primary" data-action="sync-now" ${s.busy||!s.online?'disabled':''}>立即同步</button><button class="btn" data-action="sync-logout">退出登录</button></div>${s.lastError?`<div class="sync-error">${escapeHtml(s.lastError)}</div>`:''}`:`<div class="sync-form"><input class="control" id="sync-email" type="email" autocomplete="username" placeholder="邮箱"><input class="control" id="sync-password" type="password" autocomplete="current-password" minlength="8" placeholder="密码（至少8位）"><div class="sync-actions"><button class="btn primary" data-action="sync-login">登录</button></div></div><p class="helper">账号由管理员创建。首次同步前会自动保存完整本地备份。</p>`}</section>`}
+function renderSettings(){return `<div class="panel-grid"><section class="paper panel-pad"><div class="settings-section-head"><div><h2 class="section-title">分类、图标与排序</h2></div><span class="palette-count">24 款图标 · 30 种颜色</span></div><p class="helper compact-desc">按住左侧 ⠿ 拖动分类上下排序；点击图标可更换样式。顺序会同步到活动选择和统计。</p><button class="btn soft auto-color" data-action="auto-colors">✦ 为现有分类一键配色</button><div class="cat-items" id="category-sort-list">${db.categories.map(c=>`<div class="cat-block" data-category-id="${escapeHtml(c.id)}"><div class="cat-item"><button type="button" class="drag-handle" data-drag-id="${escapeHtml(c.id)}" aria-label="拖动排序：${escapeHtml(c.name)}" title="按住上下拖动">⠿</button><button type="button" class="cat-icon-preview" style="color:${color(c.color)}" data-action="icon-toggle" data-id="${escapeHtml(c.id)}" aria-label="更换${escapeHtml(c.name)}图标">${iconSvg(c.icon)}</button><button class="cat-color-preview" style="--swatch:${color(c.color)}" data-action="palette-toggle" data-id="${escapeHtml(c.id)}" aria-label="选择${escapeHtml(c.name)}的颜色" title="选择颜色"></button><input type="text" value="${escapeHtml(c.name)}" data-role="cat-name" data-id="${escapeHtml(c.id)}" maxlength="40" aria-label="分类名称"><button class="btn small color-open" data-action="palette-toggle" data-id="${escapeHtml(c.id)}">配色</button><button class="remove" data-action="cat-delete" data-id="${escapeHtml(c.id)}" title="删除分类" aria-label="删除${escapeHtml(c.name)}">×</button></div>${paletteOpenCatId===c.id?palettePicker(c):''}${iconOpenCatId===c.id?iconPicker(c):''}</div>`).join('')}</div><div class="newcat"><input type="text" class="control" id="newcat-name" placeholder="新增分类，如阅读、散步" maxlength="40"><button class="btn primary" data-action="cat-add">＋ 新增</button></div><p class="helper compact-desc">图标和颜色支持单独修改；已经使用的分类不能直接删除。</p></section>
+ <section class="paper panel-pad"><div class="settings-section-head"><div><h2 class="section-title">导入与导出</h2></div></div><p class="helper compact-desc">本地优先保存。完整备份请使用 JSON；Excel/WPS 编辑使用 CSV。</p><div class="data-actions"><button class="btn" data-action="download-template">↓ CSV 导入模板</button><button class="btn" data-action="export-csv">↓ 导出 CSV</button><button class="btn primary" data-action="export-json">↓ 完整 JSON 备份</button><button class="btn" data-action="start-import">↑ 导入 CSV / JSON</button></div><div class="tip"><b>JSON：</b>包含计划、实际、两个清单、分类配色、图标和排序；可选择合并或替换。<br><b>CSV：</b>追加导入活动，重复导入可能产生重复记录。</div><div class="text-backup-tools"><button class="btn" data-action="backup-text" data-mode="json">📋 文本备份（APK通用）</button><button class="btn" data-action="backup-text" data-mode="import">📥 粘贴备份恢复</button></div>${backupMode?`<section class="text-backup-area"><h3>${backupMode==='import'?'粘贴 JSON 备份并恢复':backupMode==='csv'?'CSV 文本导出':backupMode==='template'?'CSV 导入模板':'JSON 备份文本'}</h3><p class="helper">${backupMode==='import'?'将此前备份的完整 JSON 文本粘贴到下方，点击导入。':'点击「复制全文」，可粘贴到其他应用保存为文本。也可以长按文本手动全选复制。'}</p><textarea id="backup-text-area" class="control" rows="8" spellcheck="false" placeholder="${backupMode==='import'?'在这里粘贴完整的 JSON 备份数据':''}">${backupMode==='import'?'':escapeHtml(backupMode==='csv'?exportCSVText():backupMode==='template'?templateCSV():JSON.stringify({...db,exportedAt:new Date().toISOString(),app:'周迹'},null,2))}</textarea><div class="text-backup-actions">${backupMode==='import'?'<button class="btn primary" data-action="backup-import-text">开始导入</button>':'<button class="btn primary" data-action="backup-copy">复制全文</button><button class="btn" data-action="backup-select">全选文本</button>'}<button class="btn" data-action="backup-close">关闭</button></div></section>`:''}<h2 class="section-title" style="margin-top:24px">计划与记录的关系</h2><ol class="tips-steps"><li>先填写计划，尚不计入实际统计。</li><li>按计划完成时点击 ✓，记录实际时长。</li><li>计划和实际独立保存，可以在活动详情中调整实际时长。</li><li>「工／休」切换工作日和休息日，「＋碎」记录上午、下午的碎片活动。</li></ol><div class="tip">当前：${db.entries.length} 条活动 · ${db.categories.length} 个分类 · ${db.offDays.length} 个休息日。<br>${memoryOnly?'⚠️ 本地保存受限，请导出 JSON 备份。':'已开启本地自动保存。建议每周备份一次。'}</div></section></div>`}
+function renderSyncPanel(){const s=syncRuntime?.status()||{configured:false,signedIn:false,pending:0,conflicts:0,online:navigator.onLine};const last=s.lastSyncAt?new Date(s.lastSyncAt).toLocaleString():'尚未同步';return `<section class="paper panel-pad sync-panel"><div class="settings-section-head"><div><h2 class="section-title">账户与同步</h2></div></div>${!s.configured?'<p class="helper">独立周迹云项目尚未配置；当前仍完整离线可用，不会连接“随记”的任何项目。</p>':s.signedIn?`<p class="helper">已登录：${escapeHtml(s.email)}</p><div class="sync-state"><span class="sync-pill ${s.online?'ok':'warn'}">${s.online?'在线':'离线'}</span><span class="sync-pill ${s.pending?'warn':'ok'}">待上传 ${s.pending}</span><span class="sync-pill ${s.conflicts?'warn':'ok'}">冲突 ${s.conflicts}</span><span class="sync-pill">${s.busy?'同步中…':'最近：'+escapeHtml(last)}</span></div><div class="sync-actions"><button class="btn primary" data-action="sync-now" ${s.busy||!s.online?'disabled':''}>立即同步</button><button class="btn" data-action="sync-logout">退出登录</button></div>${s.lastError?`<div class="sync-error">${escapeHtml(s.lastError)}</div>`:''}`:`<div class="sync-form"><input class="control" id="sync-email" type="email" autocomplete="username" placeholder="邮箱"><input class="control" id="sync-password" type="password" autocomplete="current-password" minlength="8" placeholder="密码（至少8位）"><div class="sync-actions"><button class="btn primary" data-action="sync-login">登录</button></div></div><p class="helper">账号由管理员创建。首次同步前会自动保存完整本地备份。</p>`}</section>`}
 async function syncAuth(){const email=document.getElementById('sync-email')?.value.trim(),password=document.getElementById('sync-password')?.value||'';if(!email||password.length<8){toast('请输入邮箱和至少8位密码');return}try{await syncRuntime.api.signIn(email,password);render();await syncRuntime.sync();toast('登录并同步完成')}catch(e){toast('同步失败：'+e.message);render()}}
 const planDefaults={am:'08:00',noon:'12:30',pm:'15:00',evening:'18:30'};
 function openModal(o={}){const entry=o.id?db.entries.find(e=>e.id===o.id):null;
-modal={id:entry?.id||null,kind:o.kind||(entry&&(entry.actual||entry.status==='skipped'||!entry.plan)?'actual':'plan'),date:entry?.date||o.date||iso(new Date()),slot:entry?.slot||o.slot||'evening'};
+modal={snapshot:JSON.stringify(entry),link:o.link||entry?.link,id:entry?.id||null,kind:o.kind||(entry&&(entry.actual||entry.status==='skipped'||!entry.plan)?'actual':'plan'),date:entry?.date||o.date||iso(new Date()),slot:entry?.slot||o.slot||'evening'};
 renderModal()}
 function renderModal(){if(!modal)return;const e=db.entries.find(x=>x.id===modal.id),kind=modal.kind,source=kind==='actual'?(e?.actual||e?.plan):e?.plan||null;
-const defaultCat=source?.categoryId||db.categories[0].id;
+const defaultCat=source?.categoryId||(modal.link?.type==='work'&&db.categories.find(c=>c.name==='工作')?.id)||db.categories[0].id;
 const status=e?.status||'done';const defaultStart=kind==='actual'&&(modal.slot==='am'||modal.slot==='pm')?'':planDefaults[modal.slot];
-const actual=kind==='actual';const content=`${actual?`<div class="notice">实际时长会计入统计；原计划仍会保留。${e?.plan?`原计划：${escapeHtml(e.plan.title||catById(e.plan.categoryId).name)} · ${dur(e.plan.duration)}。`:'这条是临时记录，无需先建立计划。'}</div><div class="status-choice"><label><input type="radio" name="record-status" value="done" ${!e||status==='done'||status==='planned'?'checked':''}> 已完成</label><label><input type="radio" name="record-status" value="partial" ${status==='partial'?'checked':''}> 部分完成</label>${e?.plan?`<label><input type="radio" name="record-status" value="skipped" ${status==='skipped'?'checked':''}> 未进行</label><label><input type="radio" name="record-status" value="planned"> 仍待记录</label>`:''}</div>`:`<div class="notice gray">计划不会自动算作已完成。做完后可以一键确认，或单独填写实际时长。</div>`}<div class="field"><label for="entry-category">${actual?'实际分类':'计划分类'}</label><select class="control" id="entry-category">${catOptions(defaultCat)}</select></div><div class="field"><label for="entry-title">${actual?'实际做的事情':'计划做的事情'}</label><input class="control" id="entry-title" value="${escapeHtml(source?.title||'')}" placeholder="例如：臀腿力量 / 自由泳 / 钢琴练习" maxlength="100"></div><div class="fields-row"><div class="field"><label for="entry-start">开始时间（可选）</label><input class="control" type="time" id="entry-start" value="${escapeHtml(source?.start||defaultStart)}"></div><div class="field"><label for="entry-duration">${actual?'实际分钟数':'计划分钟数'}</label><input class="control" type="number" id="entry-duration" min="0" max="1440" step="1" value="${source?.duration??40}" required></div></div>${actual?`<div class="field parts-field"><label for="entry-parts">碎片累计（可选）</label><div class="parts-input-row"><input class="control" id="entry-parts" inputmode="text" placeholder="例如 5+10+8" value="${escapeHtml((e?.actual?.parts||[]).join('+'))}"><span class="parts-total" id="parts-total">${e?.actual?.parts?.length?e.actual.parts.reduce((a,v)=>a+v,0)+'分钟':'填写后自动求和'}</span></div><div class="parts-shortcuts"><span>多次做同一件事，点击累计：</span><button data-action="add-part" data-minutes="5">＋5分</button><button data-action="add-part" data-minutes="10">＋10分</button><button data-action="add-part" data-minutes="15">＋15分</button></div><div class="form-hint">例如上午分三次读书：8、12、5分钟，填 8+12+5，统计为25分钟；不需要填写统一开始时间。</div></div>`:''}<div class="field"><label for="entry-note">备注（可选）</label><textarea class="control" id="entry-note" maxlength="1000" placeholder="例如：深蹲4组、臀推4组、硬拉4组">${escapeHtml(source?.note||'')}</textarea></div>`;
+const actual=kind==='actual';const content=`${actual?`<div class="notice">实际时长会计入统计；原计划仍会保留。${e?.plan?`原计划：${escapeHtml(catById(e.plan.categoryId).name)} · ${dur(e.plan.duration)}。`:'这条是临时记录，无需先建立计划。'}</div><div class="status-choice"><label><input type="radio" name="record-status" value="done" ${!e||status==='done'||status==='planned'?'checked':''}> 已完成</label><label><input type="radio" name="record-status" value="partial" ${status==='partial'?'checked':''}> 部分完成</label>${e?.plan?`<label><input type="radio" name="record-status" value="skipped" ${status==='skipped'?'checked':''}> 未进行</label><label><input type="radio" name="record-status" value="planned"> 仍待记录</label>`:''}</div>`:`<div class="notice gray">计划不会自动算作已完成。做完后可以一键确认，或单独填写实际时长。</div>`}<div class="field"><label for="entry-category">${actual?'实际分类':'计划分类'}</label><select class="control" id="entry-category">${catOptions(defaultCat)}</select></div><div class="fields-row"><div class="field"><label for="entry-start">开始时间（可选）</label><input class="control" type="time" id="entry-start" value="${escapeHtml(source?.start||defaultStart)}"></div><div class="field"><label for="entry-duration">${actual?'实际分钟数':'计划分钟数'}</label><input class="control" type="number" id="entry-duration" min="0" max="1440" step="1" value="${source?.duration??40}" required></div></div>${actual?`<div class="field parts-field"><label for="entry-parts">碎片累计（可选）</label><div class="parts-input-row"><input class="control" id="entry-parts" inputmode="text" placeholder="例如 5+10+8" value="${escapeHtml((e?.actual?.parts||[]).join('+'))}"><span class="parts-total" id="parts-total">${e?.actual?.parts?.length?e.actual.parts.reduce((a,v)=>a+v,0)+'分钟':'填写后自动求和'}</span></div><div class="parts-shortcuts"><span>多次做同一件事，点击累计：</span><button data-action="add-part" data-minutes="5">＋5分</button><button data-action="add-part" data-minutes="10">＋10分</button><button data-action="add-part" data-minutes="15">＋15分</button></div><div class="form-hint">例如上午分三次读书：8、12、5分钟，填 8+12+5，统计为25分钟；不需要填写统一开始时间。</div></div>`:''}<div class="field"><label for="entry-note">备注（可选）</label><textarea class="control" id="entry-note" maxlength="1000" placeholder="例如：深蹲4组、臀推4组、硬拉4组">${escapeHtml(source?.note||'')}</textarea></div>`;
 const canDelete=!!e;
-document.getElementById('modal-root').innerHTML=`<div class="overlay" id="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="编辑日程"><div class="dialog-head"><h3>${e?'编辑日程':'添加日程'}</h3><button class="x" data-action="close-modal" title="关闭">×</button></div><div class="dialog-body"><div class="mode-tabs">${[['plan','提前计划'],['actual','实际记录']].map(([k,n])=>`<button class="${kind===k?'active':''}" data-action="modal-tab" data-kind="${k}">${n}</button>`).join('')}</div><div class="fields-row"><div class="field"><label for="modal-date">日期</label><input class="control" type="date" id="modal-date" value="${escapeHtml(modal.date)}"></div><div class="field"><label for="modal-slot">时段</label><select class="control" id="modal-slot">${SLOTS.map(s=>`<option value="${s}" ${modal.slot===s?'selected':''}>${SLOT_NAMES[s]}</option>`).join('')}</select></div></div>${content}<div class="dialog-footer"><div>${canDelete?`<button class="btn danger" data-action="delete-item">删除这条日程</button>`:''}</div><div class="footer-right"><button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="save-modal">${kind==='plan'?'保存计划':'保存实际'}</button></div></div></div></div></div>`;
+document.getElementById('modal-root').innerHTML=`<div class="overlay" id="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="编辑日程"><div class="dialog-head"><h3>${modal.link&&!e?'安排到一周':e?'编辑日程':'添加日程'}</h3><button class="x" data-action="close-modal" title="关闭">×</button></div><div class="dialog-body">${origin(modal.link)?`<div class="notice">${linkedTitle(modal.link)}${modal.link.type==='work'?' · 截止 '+escapeHtml(modal.link.period):''}${e?'<button class="unlink" data-action="unlink">解除关联</button>':''}</div>`:''}<div class="mode-tabs" ${!e&&modal.link?'style="display:none"':''}>${[['plan','提前计划'],['actual','实际记录']].map(([k,n])=>`<button class="${kind===k?'active':''}" data-action="modal-tab" data-kind="${k}">${n}</button>`).join('')}</div><div class="fields-row"><div class="field"><label for="modal-date">日期</label><input class="control" type="date" id="modal-date" value="${escapeHtml(modal.date)}"></div><div class="field"><label for="modal-slot">时段</label><select class="control" id="modal-slot">${SLOTS.map(s=>`<option value="${s}" ${modal.slot===s?'selected':''}>${SLOT_NAMES[s]}</option>`).join('')}</select></div></div>${content}${e?.plan?'<button class="copy-one" data-action="copy-one">复制计划到所选日期和时段</button>':''}<div class="dialog-footer"><div>${canDelete?`<button class="btn danger" data-action="delete-item">删除这条日程</button>`:''}</div><div class="footer-right"><button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="save-modal">${kind==='plan'?'保存计划':'保存实际'}</button></div></div></div></div></div>`;
 const ov=document.getElementById('overlay');ov.addEventListener('click',e=>{if(e.target===ov)closeModal()});
 }
 function closeModal(){modal=null;document.getElementById('modal-root').innerHTML=''}
@@ -641,27 +953,33 @@ function collectPosition(){const date=document.getElementById('modal-date').valu
 function parseParts(s){if(!/^[\d\s+＋,，、]+$/.test(s))return null;const n=s.split(/[+＋,，、]/).map(x=>x.trim());if(!n.length||n.some(v=>!v||!/^\d+$/.test(v)||Number(v)<1||Number(v)>1440))return null;return n.map(Number).slice(0,200)}
 function updateParts(){const el=document.getElementById('entry-parts'),d=document.getElementById('entry-duration'),tip=document.getElementById('parts-total');if(!el||!d||!tip)return;const str=el.value.trim();if(!str){tip.textContent='填写后自动求和';return}const parts=parseParts(str);if(!parts){tip.textContent='格式有误';return}const total=parts.reduce((a,v)=>a+v,0);d.value=total;tip.textContent=parts.length+'段 · '+total+'分钟'}
 function addPart(minutes){const inp=document.getElementById('entry-parts');if(!inp)return;let s=inp.value.trim();if(!s){const e=db.entries.find(x=>x.id===modal?.id);if(e?.actual?.duration && !e.actual.parts?.length)s=String(e.actual.duration)}inp.value=s?s+'+'+minutes:String(minutes);updateParts()}
-function saveModal(){const pos=collectPosition();if(!pos)return;const kind=modal.kind;
-const categoryId=document.getElementById('entry-category').value,title=document.getElementById('entry-title').value.trim(),start=document.getElementById('entry-start').value,durationNumber=Number(document.getElementById('entry-duration').value),note=document.getElementById('entry-note').value;
+function saveModal(){
+ if(modal.id&&JSON.stringify(db.entries.find(x=>x.id===modal.id))!==modal.snapshot)return toast('日程已更新，请关闭后重新打开');
+ const pos=collectPosition();if(!pos)return;const kind=modal.kind;
+const categoryId=document.getElementById('entry-category').value,title=catById(categoryId).name,start=document.getElementById('entry-start').value,durationNumber=Number(document.getElementById('entry-duration').value),note=document.getElementById('entry-note').value;
 if(!db.categories.find(c=>c.id===categoryId)){toast('请选择有效分类');return}if(!Number.isFinite(durationNumber)||durationNumber<0||durationNumber>1440){toast('时长需要在0—1440分钟之间');return}
 const rawParts=kind==='actual'?(document.getElementById('entry-parts')?.value.trim()||''):'';
  const parts=rawParts?parseParts(rawParts):[];
  if(rawParts&&!parts){toast('碎片分钟请用 5+10+8 这种格式，不能有空项');return}
  const computedDuration=parts?.length?parts.reduce((a,v)=>a+v,0):Math.round(durationNumber);
  if(computedDuration>1440){toast('同一天累计时长不能超过1440分钟');return}
- const seg={categoryId,title:title||catById(categoryId).name,start,duration:computedDuration,note,parts:parts||[]};
+ const seg={categoryId,title:db.entries.find(x=>x.id===modal.id)?.[kind]?.title??title,start,duration:computedDuration,note,parts:parts||[]};
 let e=db.entries.find(x=>x.id===modal.id);
 if(kind==='plan'){
-if(!e){e={id:uid(),...pos,plan:seg,actual:null,status:'planned'};db.entries.push(e)}else{Object.assign(e,pos);e.plan=seg;if(!e.actual&&e.status!=='skipped')e.status='planned'}
+if(!e&&modal.link){
+ const x=origin(modal.link);
+ if(!x||occurrence(modal.link.type,x)!==modal.link.period||scheduled(modal.link.type,x)||x.completed||x.frequency&&ZhoujiLists.isCompleted(x))return toast('来源状态已变化，请重新打开');
+ }
+ if(!e){e={id:uid(),...pos,...cleanLink(modal.link),plan:seg,actual:null,status:'planned'};db.entries.push(e)}else{Object.assign(e,pos);e.plan=seg;if(!e.actual&&e.status!=='skipped')e.status='planned'}
 }else{
 const status=document.querySelector('input[name="record-status"]:checked')?.value||'done';
 if(status==='skipped'||status==='planned'){if(!e||!e.plan){toast('没有计划的记录不能标记为未进行或待记录');return}e.actual=null;e.status=status;Object.assign(e,pos)}
 else{if(!e){e={id:uid(),...pos,plan:null,actual:seg,status};db.entries.push(e)}else{Object.assign(e,pos);e.actual=seg;e.status=status}}
 }
-save();closeModal();render();toast(kind==='plan'?'计划已保存':'实际记录已保存')}
-function quickDone(id){const e=db.entries.find(x=>x.id===id);if(!e||!e.plan)return;e.actual={...e.plan};e.status='done';save();render();toast('已记录：'+dur(e.actual.duration))}
-function deleteItem(){const e=db.entries.find(x=>x.id===modal.id);if(!e||!window.confirm('确认删除这条日程（包括计划和实际记录）？删除后无法撤销。'))return;
-db.entries=db.entries.filter(x=>x.id!==e.id);save();closeModal();render();toast('已删除')}
+if(kind==='actual')finishOrigin(e);save();closeModal();render();toast(kind==='plan'?'计划已保存':'实际记录已保存')}
+function quickDone(id){const e=db.entries.find(x=>x.id===id);if(!e||!e.plan||e.actual)return;e.actual={...e.plan};e.status='done';finishOrigin(e);save();render();toast('已记录：'+dur(e.actual.duration))}
+function deleteItem(){const e=db.entries.find(x=>x.id===modal.id);if(JSON.stringify(e)!==modal.snapshot)return toast('日程已更新，请重新打开');if(!e||!window.confirm('确认删除这条日程（包括计划和实际记录）？删除后可在 6 秒内撤销。'))return;
+removeEntry(e)}
 function isInstalledWebView(){return /\bwv\b/.test(navigator.userAgent)||/ZhoujiOfflineAPK/.test(navigator.userAgent)}
 function showTextBackup(mode){backupMode=mode;page='settings';render();document.getElementById('backup-text-area')?.scrollIntoView({behavior:'smooth',block:'center'})}
 async function copyBackupText(){const area=document.getElementById('backup-text-area');if(!area)return;
@@ -703,20 +1021,28 @@ function deleteCat(id){const c=db.categories.find(x=>x.id===id);if(!c)return;if(
 // Event delegation is used so regenerated weekly grids and settings remain interactive.
 document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-action],[data-page]');if(!btn)return;if(btn.hasAttribute('data-page')){page=btn.dataset.page;render();return}const action=btn.dataset.action;
 switch(action){
+case'arrange':startArrangement(btn.dataset.list,btn.dataset.id);break;
+case'jump-link':jumpTo(btn.dataset.id);break;
+case'unlink':{const e=db.entries.find(x=>x.id===modal.id);if(JSON.stringify(e)!==modal.snapshot)return toast('日程已更新，请重新打开');if(e&&confirm('解除关联并保留日程和原事项？')){delete e.link;save();closeModal();render()}break}
+case'copy-one':{const p=collectPosition(),e=db.entries.find(x=>x.id===modal.id);if(p&&e?.plan)copyPlans([{...p,plan:e.plan}]);break}
+case'copy-week':copyPrevious();break;
 case'sync-login':syncAuth();break;
 case'sync-now':syncRuntime.sync().then(()=>{render();toast('同步完成')}).catch(e=>{render();toast('同步失败：'+e.message)});break;
 case'sync-logout':syncRuntime.api.signOut().catch(()=>{}).finally(()=>{syncRuntime.clearSessionData();render();toast('已退出登录，本地数据保留')});break;
 case'list-add':addChecklistItem(btn.dataset.list);break;
 case'work-add':{try{const title=document.getElementById('work-title').value,due=document.getElementById('work-due').value,kind=document.getElementById('work-repeat').value,raw=document.getElementById('work-rule').value,time=document.getElementById('work-time').value;db.workItems=ZhoujiWork.add(db.workItems,title,due,workRule(kind,due,raw),uid(),undefined,time);save();render();toast('工作事项已添加')}catch(e){toast(e.message)}break}
-case'work-complete':db.workItems=ZhoujiWork.complete(db.workItems,btn.dataset.id);save();render();toast('已记录完成');break;
-case'work-edit':{const item=db.workItems.find(x=>x.id===btn.dataset.id);if(!item)break;const title=window.prompt('修改工作事项名称',item.title);if(title===null)break;const due=window.prompt('下次日期 YYYY-MM-DD',item.due);if(due===null)break;const time=window.prompt('具体时间 HH:MM（留空表示不提醒）',item.time||'');if(time===null)break;const kind=window.prompt('重复规则：once / daily / weekly / monthly / monthEnd / yearly',item.repeat.kind);if(kind===null)break;const raw=['weekly','monthly'].includes(kind)?window.prompt(kind==='weekly'?'星期 1—7':'日期 1—31',String(item.repeat.weekday||item.repeat.day||'')):'';if(raw===null)break;try{db.workItems=ZhoujiWork.edit(db.workItems,item.id,title,due,workRule(kind,due,raw),time);save();render();toast('已修改')}catch(e){toast(e.message)}break}
-case'work-delete':{const item=db.workItems.find(x=>x.id===btn.dataset.id);if(item&&window.confirm(`删除“${item.title}”及其完成记录？`)){db.workItems=db.workItems.filter(x=>x.id!==item.id);save();render();toast('已删除')}break}
+case'work-complete':{
+ const item=db.workItems.find(x=>x.id===btn.dataset.id);
+ if(!item||item.due!==btn.dataset.due||Date.now()-lastWorkDone<650)break;
+ lastWorkDone=Date.now();
+ db.workItems=ZhoujiWork.complete(db.workItems,btn.dataset.id);save();render();toast('已记录完成');break;}
+case'work-delete':{const item=db.workItems.find(x=>x.id===btn.dataset.id);if(item&&window.confirm(`删除“${item.title}”及其完成记录？`)){detach('work',item.id);db.workItems=db.workItems.filter(x=>x.id!==item.id);save();render();toast('已删除')}break}
 case'list-complete':try{db=ZhoujiLists.complete(db,btn.dataset.list,btn.dataset.id);save();render();toast(checklistItem(btn.dataset.list,btn.dataset.id)?.frequency==='none'?'已完成':'本周期已完成')}catch(e){toast(e.message)}break;
 case'list-undo':db=ZhoujiLists.undo(db,btn.dataset.list,btn.dataset.id);save();render();toast('已撤销本周期完成');break;
 case'list-up':db=ZhoujiLists.move(db,btn.dataset.list,btn.dataset.id,-1);save();render();break;
 case'list-down':db=ZhoujiLists.move(db,btn.dataset.list,btn.dataset.id,1);save();render();break;
-case'list-edit':{const item=checklistItem(btn.dataset.list,btn.dataset.id);if(!item)break;const title=window.prompt('修改事项名称',item.title);if(title===null)break;let frequency='none';if(btn.dataset.list==='someday'){const answer=window.prompt('输入 1=一次、2=每天、3=每周',item.frequency==='daily'?'2':item.frequency==='weekly'?'3':'1');if(answer===null)break;frequency=answer==='2'?'daily':answer==='3'?'weekly':answer==='1'?'none':'';if(!frequency){toast('请输入 1、2 或 3');break}}try{db=ZhoujiLists.edit(db,btn.dataset.list,item.id,title,frequency);save();render();toast('事项已修改')}catch(e){toast(e.message)}break;}
-case'list-delete':{const item=checklistItem(btn.dataset.list,btn.dataset.id);if(item&&window.confirm(`删除“${item.title}”？`)){db=ZhoujiLists.remove(db,btn.dataset.list,item.id);save();render();toast('事项已删除')}break;}
+case'list-edit':listEditor(btn.dataset.list,btn.dataset.id);break;
+case'list-delete':{const item=checklistItem(btn.dataset.list,btn.dataset.id);if(item&&window.confirm(`删除“${item.title}”？`)){detach(btn.dataset.list,item.id);db=ZhoujiLists.remove(db,btn.dataset.list,item.id);save();render();toast('事项已删除')}break;}
 case'toggle-cell':{const k=btn.dataset.key;if(expandedCells.has(k))expandedCells.delete(k);else expandedCells.add(k);render();break;}case'open-new':openModal();break;case'extra-add':openModal({date:btn.dataset.date,slot:'am',kind:'actual'});break;case'toggle-day':{const d=btn.dataset.date;if(isOffDay(d))db.offDays=db.offDays.filter(x=>x!==d);else db.offDays.push(d);save();render();break;}case'auto-colors':autoColors();break;case'add-part':addPart(Number(btn.dataset.minutes));break;case'new-cell':openModal({date:btn.dataset.date,slot:btn.dataset.slot});break;case'edit-entry':openModal({id:btn.dataset.id});break;case'quick-done':quickDone(btn.dataset.id);break;
 case'week-prev':weekAnchor=addDays(weekAnchor,-7);if(statsMode==='month')statsMonth=currentMonth(weekAnchor);render();break;
 case'week-next':weekAnchor=addDays(weekAnchor,7);if(statsMode==='month')statsMonth=currentMonth(weekAnchor);render();break;
@@ -765,6 +1091,8 @@ document.addEventListener('change',e=>{const el=e.target;if(el.id==='work-notifi
 document.addEventListener('input',e=>{if(e.target?.id==='entry-parts')updateParts()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal)closeModal();if(e.key==='Enter'&&e.target?.id==='newcat-name')addCat();if(e.key==='Enter'&&e.target?.id==='list-new-title')addChecklistItem(page)});
 document.getElementById('import-file').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>12*1024*1024)throw Error('文件超过12MB，请分批导入');const content=await file.text();if(file.name.toLowerCase().endsWith('.json'))importJSON(content);else if(file.name.toLowerCase().endsWith('.csv'))importCSV(content);else throw Error('请选择 .json 或 .csv 文件')}catch(err){window.alert('导入失败：'+err.message)}});
+const v58WorkNames={once:"仅一次",daily:"每天",weekly:"每周",monthly:"每月",monthEnd:"每月最后一天",yearly:"每年"};
+let lastWorkDone=0;
 const syncApi=ZhoujiSupabaseRest.createApi(window.ZHOUJI_SYNC_CONFIG||{},localStorage,window.fetch.bind(window));
 syncRuntime=ZhoujiSyncRuntime.create({storage:localStorage,api:syncApi,getDb:()=>db,setDb:value=>{db=sanitizeDb(value);localStorage.setItem(KEY,JSON.stringify(db));updateNativeReminders();render()},onStatus:()=>{if(page==='settings')render()}});
 syncRuntime.init(db);
@@ -778,7 +1106,12 @@ if(memoryOnly)toast('请通过导出 JSON 定期保存数据');
 // Basic storage availability check prevents silent data loss on restricted file:// browsers.
 try{const test=KEY+'-test';localStorage.setItem(test,'1');localStorage.removeItem(test)}catch{memoryOnly=true;toast('⚠️ 当前浏览器禁止本地存储，请使用其他浏览器或及时备份')}
 
-function v58Local(s){const d=new Date(s),p=n=>String(n).padStart(2,"0");return Number.isNaN(d.getTime())?s.slice(0,10):`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};const v58WorkNames={once:"仅一次",daily:"每天",weekly:"每周",monthly:"每月",monthEnd:"每月最后一天",yearly:"每年"}; renderWork=function(){const today=v58Local(new Date().toISOString()),items=db.workItems||[],active=items.filter(x=>!x.completed).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||"99:99").localeCompare(b.time||"99:99")||a.order-b.order),history=items.flatMap(x=>x.history.map(h=>({...h,title:x.title}))).sort((a,b)=>b.completedAt.localeCompare(a.completedAt));const row=x=>{const state=ZhoujiWork.status(x,today);return `<div class="check-item work-item ${state}"><button class="check-done" data-action="work-complete" data-id="${escapeHtml(x.id)}" aria-label="完成 ${escapeHtml(x.title)}">✓</button><div><div class="check-title">${escapeHtml(x.title)}</div><div class="check-meta">${escapeHtml(x.due)} · ${v58WorkNames[x.repeat.kind]} ${state==="overdue"?"· 已逾期":state==="today"?"· 今日到期":x.due<=v58Local(addDays(new Date(),3).toISOString())?"· 即将到期":""}</div></div><details class="v58-action-more"><summary>更多</summary><div class="check-actions"><button data-action="work-edit" data-id="${escapeHtml(x.id)}">编辑</button><button data-action="work-delete" data-id="${escapeHtml(x.id)}">删除</button></div></details></div>`};const groups=[["已逾期",active.filter(x=>x.due<today)],["今天",active.filter(x=>x.due===today)],["接下来",active.filter(x=>x.due>today)]];return `<section class="paper list-page work-page"><div class="list-head"><h2>工作事项</h2><button class="btn primary" data-action="work-new">新建工作</button></div>${active.length?groups.map(([n,a])=>a.length?`<section class="v58-work-group"><h3>${n} <small>${a.length}</small></h3><div class="check-items">${a.map(row).join("")}</div></section>`:"").join(""):`<div class="check-empty">没有待完成工作事项</div>`}<details class="completed-group"><summary>历史完成记录 ${history.length} 条</summary>${history.map(h=>`<div class="check-item"><div><div class="check-title">${escapeHtml(h.title)}</div><div class="check-meta">应完成 ${escapeHtml(h.due)} · 实际 ${escapeHtml(v58Local(h.completedAt))}</div></div></div>`).join("")}</details></section>`};const v58OldChecklist=renderChecklist;renderChecklist=function(type){return v58OldChecklist(type).replace(/<div class="check-actions">([\s\S]*?)<\/div>/g,(_,a)=>`<details class="v58-action-more"><summary>更多</summary><div class="check-actions">${a}</div></details>`)};document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||!["work-new","work-edit"].includes(b.dataset.action))return;e.preventDefault();e.stopImmediatePropagation();const item=b.dataset.action==="work-edit"?(db.workItems||[]).find(x=>x.id===b.dataset.id):null;if(b.dataset.action==="work-edit"&&!item)return;const v=x=>escapeHtml(x||""),kind=item?.repeat?.kind||"once";const box=document.createElement("div");box.className="v58-work-overlay";box.innerHTML=`<form class="v58-work-form" role="dialog" aria-modal="true" aria-label="${item?"编辑":"新建"}工作"><h2>${item?"编辑":"新建"}工作</h2><label>工作名称<input name="title" maxlength="200" required value="${v(item?.title)}"></label><label>首次日期<input name="due" type="date" required value="${v(item?.due||v58Local(new Date().toISOString()))}"></label><label>具体时间（可不设）<input name="time" type="time" value="${v(item?.time)}"></label><label>重复规则<select name="kind">${Object.entries(v58WorkNames).map(([k,n])=>`<option value="${k}" ${k===kind?"selected":""}>${n}</option>`).join("")}</select></label><label class="v58-weekday">星期<select name="weekday">${["一","二","三","四","五","六","日"].map((n,i)=>`<option value="${i+1}" ${item?.repeat?.weekday===i+1?"selected":""}>周${n}</option>`).join("")}</select></label><label class="v58-monthday">每月几号<input name="monthday" type="number" min="1" max="31" value="${item?.repeat?.day||1}"></label><p class="v58-next"></p><div class="v58-form-actions"><button type="button" class="v58-cancel">取消</button><button class="btn primary" type="submit">保存</button></div></form>`;document.body.appendChild(box);const f=box.querySelector("form"),weekly=box.querySelector(".v58-weekday"),monthly=box.querySelector(".v58-monthday");const update=()=>{const k=f.elements.kind.value;weekly.hidden=k!=="weekly";monthly.hidden=k!=="monthly";try{const r=workRule(k,f.elements.due.value,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value);box.querySelector(".v58-next").textContent=k==="once"?"":("下次日期："+ZhoujiWork.nextDue(f.elements.due.value,r))}catch(_){box.querySelector(".v58-next").textContent=""}};f.addEventListener("change",update);update();box.addEventListener("click",ev=>{if(ev.target===box||ev.target.closest(".v58-cancel")){box.remove();b.focus()}});f.addEventListener("submit",ev=>{ev.preventDefault();try{const k=f.elements.kind.value,d=f.elements.due.value,r=workRule(k,d,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value),t=f.elements.title.value,clock=f.elements.time.value;db.workItems=item?ZhoujiWork.edit(db.workItems,item.id,t,d,r,clock):ZhoujiWork.add(db.workItems,t,d,r,uid(),undefined,clock);save();box.remove();render();toast(item?"已修改":"工作事项已添加")}catch(err){toast(err.message)}});box.addEventListener("keydown",ev=>{if(ev.key==="Escape"){box.remove();b.focus()}});f.elements.title.focus()},true);;render();
+
+function v58Local(s){const d=new Date(s),p=n=>String(n).padStart(2,"0");return Number.isNaN(d.getTime())?s.slice(0,10):`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}; function renderWork(){const today=v58Local(new Date().toISOString()),items=db.workItems||[],active=items.filter(x=>!x.completed).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||"99:99").localeCompare(b.time||"99:99")||a.order-b.order),history=items.flatMap(x=>x.history.map(h=>({...h,title:x.title}))).sort((a,b)=>b.completedAt.localeCompare(a.completedAt));const row=x=>{const days=Math.round((parseDate(x.due)-parseDate(today))/86400000),late=days===0&&x.time&&x.time<new Date().toTimeString().slice(0,5),state=late?'overdue':ZhoujiWork.status(x,today);return `<div class="check-item work-item ${state}"><button class="check-done" data-action="work-complete" data-due="${x.due}" data-id="${escapeHtml(x.id)}" aria-label="完成 ${escapeHtml(x.title)}"></button><div><div class="check-title">${escapeHtml(x.title)}</div><div class="check-meta">${x.due} ${x.time||''} · ${v58WorkNames[x.repeat.kind]}${x.repeat.kind==='weekly'?' / 周'+'一二三四五六日'[x.repeat.weekday-1]:x.repeat.kind==='monthly'?' / '+x.repeat.day+'日':''} · ${late?'已过时':days<0?'逾期 '+(-days)+' 天':days===0?'今天':days+' 天后'}</div></div>${linkButton('work',x)}<details class="v58-action-more"><summary>更多</summary><div class="check-actions"><button data-action="work-edit" data-id="${escapeHtml(x.id)}">编辑</button><button data-action="work-delete" data-id="${escapeHtml(x.id)}">删除</button></div></details></div>`};const groups=['已逾期','今天','明天','未来 7 天','更晚'].map(n=>[n,[]]);
+ for(const x of active){const d=Math.round((parseDate(x.due)-parseDate(today))/86400000);groups[d<0||d===0&&x.time&&x.time<new Date().toTimeString().slice(0,5)?0:d===0?1:d===1?2:d<=7?3:4][1].push(x)}
+ return `<section class="paper list-page work-page"><div class="list-head"><h2>工作事项</h2><button class="btn primary" data-action="work-new">新建工作</button></div>${active.length?groups.map(([n,a])=>a.length?`<section class="v58-work-group"><h3>${n} <small>${a.length}</small></h3><div class="check-items">${a.map(row).join("")}</div></section>`:"").join(""):`<div class="check-empty">没有待完成工作事项</div>`}<details class="completed-group"><summary>历史完成记录 ${history.length} 条</summary>${history.map(h=>`<div class="check-item"><div><div class="check-title">${escapeHtml(h.title)}</div><div class="check-meta">应完成 ${escapeHtml(h.due)} · 实际 ${escapeHtml(v58Local(h.completedAt))}</div></div></div>`).join("")}</details></section>`};const v58OldChecklist=renderChecklist;renderChecklist=function(type){return v58OldChecklist(type).replace(/<div class="check-actions">([\s\S]*?)<\/div>/g,(_,a)=>`<details class="v58-action-more"><summary>更多</summary><div class="check-actions">${a}</div></details>`)};document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||!["work-new","work-edit"].includes(b.dataset.action))return;e.preventDefault();e.stopImmediatePropagation();const item=b.dataset.action==="work-edit"?(db.workItems||[]).find(x=>x.id===b.dataset.id):null;if(b.dataset.action==="work-edit"&&!item)return;const v=x=>escapeHtml(x||""),kind=item?.repeat?.kind||"once";const box=document.createElement("div");box.className="v58-work-overlay";box.innerHTML=`<form class="v58-work-form" role="dialog" aria-modal="true" aria-label="${item?"编辑":"新建"}工作"><h2>${item?"编辑":"新建"}工作</h2><label>工作名称<input name="title" maxlength="200" required value="${v(item?.title)}"></label><label>截止日期<input name="due" type="date" required value="${v(item?.due||v58Local(new Date().toISOString()))}"></label><label>具体时间（可不设）<input name="time" type="time" value="${v(item?.time)}"></label><label>重复规则<select name="kind">${Object.entries(v58WorkNames).map(([k,n])=>`<option value="${k}" ${k===kind?"selected":""}>${n}</option>`).join("")}</select></label><label class="v58-weekday">星期<select name="weekday">${["一","二","三","四","五","六","日"].map((n,i)=>`<option value="${i+1}" ${item?.repeat?.weekday===i+1?"selected":""}>周${n}</option>`).join("")}</select></label><label class="v58-monthday">每月几号<input name="monthday" type="number" min="1" max="31" value="${item?.repeat?.day||1}"></label><p class="v58-next"></p><div class="v58-form-actions"><button type="button" class="v58-cancel">取消</button><button class="btn primary" type="submit">保存</button></div></form>`;document.body.appendChild(box);const f=box.querySelector("form"),weekly=box.querySelector(".v58-weekday"),monthly=box.querySelector(".v58-monthday");const update=()=>{const k=f.elements.kind.value;weekly.hidden=k!=="weekly";monthly.hidden=k!=="monthly";try{const r=workRule(k,f.elements.due.value,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value);box.querySelector(".v58-next").textContent=k==="once"?"":("下次日期："+ZhoujiWork.nextDue(f.elements.due.value,r))}catch(_){box.querySelector(".v58-next").textContent=""}};f.addEventListener("change",update);update();box.addEventListener("click",ev=>{if(ev.target===box||ev.target.closest(".v58-cancel")){box.remove();b.focus()}});f.addEventListener("submit",ev=>{ev.preventDefault();try{const k=f.elements.kind.value,d=f.elements.due.value,r=workRule(k,d,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value),t=f.elements.title.value,clock=f.elements.time.value;if(item&&JSON.stringify(db.workItems.find(x=>x.id===item.id))!==JSON.stringify(item))return toast('事项已更新，请重新打开');
+ const linked=item&&scheduled('work',item);
+ db.workItems=item?ZhoujiWork.edit(db.workItems,item.id,t,d,r,clock):ZhoujiWork.add(db.workItems,t,d,r,uid(),undefined,clock);if(linked&&!linked.link.written)linked.link.period=d;save();box.remove();render();toast(item?"已修改":"工作事项已添加")}catch(err){toast(err.message)}});box.addEventListener("keydown",ev=>{if(ev.key==="Escape"){box.remove();b.focus()}});f.elements.title.focus()},true);;render();
 })();
 </script>
 </body>
