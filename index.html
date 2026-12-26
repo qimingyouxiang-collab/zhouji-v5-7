@@ -589,10 +589,49 @@ body.week-page .wrap{height:100vh;height:100dvh;min-height:600px;padding:max(4px
  .week-paper .compact .has-quick:after{min-width:12px;text-align:center}
  .week-paper .cell.compact .v58-cell-add{touch-action:pan-y}
 }
+</style>
+<style>
+.paper,.metric{border-radius:12px}
+.list-page .check-item{padding:5px 12px;gap:8px;min-height:49px}
+.list-page .check-title{font-size:14px;line-height:1.32;white-space:normal;overflow-wrap:anywhere}
+.list-page .check-meta{font-size:11px;line-height:1.35;margin-top:2px}
+.list-page :is(.group-label,.v58-work-group h3,.completed-group>summary){margin:0;padding:6px 12px;font-size:13px;background:#f1f5fb;color:#425777}
+.list-page .check-done{width:30px;height:30px;position:relative}
+.check-done:before{content:"";position:absolute;inset:-4px}
+.practice-done .check-done{background:#e2f4ee;color:#167766;border-color:#a6d8c6}
+.list-page :is(.arrange,.linked,.v58-action-more>summary){display:grid;place-items:center;min-width:36px;min-height:36px;margin:0;padding:4px;border-radius:8px;font-size:12px}
+.list-page .v58-action-more>summary{letter-spacing:1px;color:#576984}
+.list-page .v58-action-more[open]>summary{background:#edf3ff}
+.week-help{border:1px solid #c8d5eb;border-radius:50%;width:24px;height:24px;flex:none;color:#416097;background:white;font-weight:700;padding:0}
+.week-paper .is-today>.day,.week-paper .desktop-date.today{background:#e6efff;color:#264b99;box-shadow:inset 3px 0 #507ac2}
+.week-paper .is-today>.cell{background:#f5f8ff}
+.week-paper .cell:not(.is-empty):not(.compact) .cell-list{margin-bottom:0}
+.week-paper .cell:not(.compact) .event:last-child{padding-right:25px}
+.week-paper .cell:not(.compact) .v58-cell-add:not(:only-child){width:23px;height:23px;border-radius:6px}
+.week-paper .cell.is-empty .v58-cell-add{width:100%!important;height:100%!important}
+.week-paper .cell:not(.compact) .event:last-child .event-quick{position:absolute;top:0;right:0;width:23px;height:22px;margin:0}
+.week-paper .cell:not(.compact) .event:last-child{position:relative}
+.week-paper .cell:not(.compact) .event:last-child .event-main{width:100%;height:100%;padding:0;min-height:0}
+.stat-grid .metric,.stats-card{padding:10px 12px}
+.stat-grid .metric .value{font-size:19px;line-height:1.2}
+.stat-grid .metric :is(.label,.aside){margin-top:3px;line-height:1.35}
+.stats-card .stats-row{padding:8px 0}
+.stats-card :is(p,h3){margin:7px 0;font-size:13px}
+.stats-card .section-title{font-size:15px;margin-bottom:8px}
+.share61{display:flex;height:10px;overflow:hidden;border-radius:5px;margin:10px 0 14px;gap:1px}
+@media(max-width:850px){
+ .week-paper .cell:not(.compact) .event:last-child{padding:0 22px 0 1px}
+ .week-paper .cell:not(.compact) .event:last-child .event-title{flex-wrap:wrap;justify-content:center}
+ .week-paper .cell:not(.compact) .event:last-child .event-title-text{white-space:normal;line-height:1.12}
+ .week-paper .cell:not(.compact) .event:last-child .event-quick,.week-paper .cell:not(.is-empty):not(.compact) .v58-cell-add{width:21px;height:21px}
+ .list-page .check-item{padding:5px 8px;gap:6px}
+ .stat-grid .metric{padding:8px}
+ .stats-card .stats-row{gap:4px;font-size:12px}
+}
 </style></head>
 <body>
 <div class="wrap">
-<nav class="tabs" aria-label="主要页面"><button class="active" data-page="week">一周</button><button data-page="someday">待定</button><button data-page="errands">生活</button><button data-page="work">工作</button><button data-page="stats">统计</button><button data-page="settings">分类</button></nav>
+<nav class="tabs" aria-label="主要页面"><button class="active" data-page="week">一周</button><button data-page="someday">兴趣</button><button data-page="errands">生活</button><button data-page="work">工作</button><button data-page="stats">统计</button><button data-page="settings">分类</button></nav>
 <main id="content"></main>
 </div>
 <div id="modal-root"></div><div id="toast-root"></div>
@@ -712,18 +751,19 @@ function origin(l){
  if(!l)return null;
  return l.type==='work'?db.workItems.find(x=>x.id===l.id):checklistItem(l.type,l.id);
 }
-function occurrence(type,x){
- return type==='work'?x.due:x.frequency==='none'?'once':ZhoujiLists.periodKey(x.frequency,Date.now());
+function periodTime(date){return date+'T12:00:00+08:00'}
+function occurrence(type,x,date){
+ return type==='work'?x.due:x.frequency==='none'?'once':ZhoujiLists.periodKey(x.frequency,date?periodTime(date):Date.now());
 }
-function scheduled(type,x){
- return db.entries.find(e=>e.link?.type===type&&e.link.id===x.id&&e.link.period===occurrence(type,x));
+function scheduled(type,x,date){
+ return db.entries.find(e=>e.link?.type===type&&e.link.id===x.id&&e.link.period===occurrence(type,x,date));
 }
 function linkedTitle(l){
  const x=origin(l);
- return x?({work:'工作',someday:'待定',errands:'生活'}[l.type]+' · '+escapeHtml(x.title)):'';
+ return x?({work:'工作',someday:'兴趣',errands:'生活'}[l.type]+' · '+escapeHtml(x.title)):'';
 }
 function linkButton(type,x){
- const e=scheduled(type,x);
+ const e=scheduled(type,x)||(type==='someday'&&db.entries.find(r=>r.link?.type===type&&r.link.id===x.id&&!r.actual&&r.date>=iso(new Date())));
  if(e)return `<button class="linked" data-action="jump-link" data-id="${escapeHtml(e.id)}">已安排 · ${e.date.slice(5)} ${SLOT_NAMES[e.slot]} ›</button>`;
  if(x.completed||x.frequency==='legacy'||(type!=='work'&&ZhoujiLists.isCompleted(x)))return '';
  return `<button class="arrange" title="安排到一周" aria-label="安排到一周" data-action="arrange" data-list="${type}" data-id="${escapeHtml(x.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></svg></button>`;
@@ -744,17 +784,49 @@ function jumpTo(id){
 }
 function finishOrigin(e){
  const l=e.link,x=origin(l);
- if(!x||l.written||e.status!=='done'||!e.actual||occurrence(l.type,x)!==l.period)return;
+ if(!x||l.written||e.status!=='done'||!e.actual||occurrence(l.type,x,e.date)!==l.period)return;
  if(l.type==='work'){
-  if(!x.completed)db.workItems=ZhoujiWork.complete(db.workItems,x.id);
- }else if(x.frequency!=='legacy'&&!ZhoujiLists.isCompleted(x)){
-  // Checklist updates clone the database. Mark the surviving entry, not the old reference.
-  const next=ZhoujiLists.complete(db,l.type,x.id);
-  next.entries.find(row=>row.id===e.id).link.written=true;
-  db=next;
-  return;
+  if(x.completed)return;
+  db.workItems=ZhoujiWork.complete(db.workItems,x.id);
+ }else{
+  const at=x.frequency==='none'||l.period===occurrence(l.type,x)?undefined:periodTime(e.date);
+  if(x.frequency==='legacy'||ZhoujiLists.isCompleted(x,at))return;
+  db=ZhoujiLists.complete(db,l.type,x.id,at);
  }
- l.written=true;
+ db.entries.find(row=>row.id===e.id).link.written=true;
+}
+function restoreWork(x,due){
+ const last=x.history.at(-1);
+ if(last?.due!==due||(!x.completed&&(ZhoujiWork.nextDue(due,x.repeat)!==x.due||scheduled('work',x)))){
+  toast('后续工作已变更或安排，无法直接撤销');return false;
+ }
+ x.history.pop();x.completed=false;x.due=due;
+ return true;
+}
+function reverseOrigin(e){
+ const l=e.link,x=origin(l);
+ if(!x||!l.written)return true;
+ if(l.type==='work'){
+  if(!restoreWork(x,l.period))return false;
+ }else{
+  if(occurrence(l.type,x,e.date)!==l.period){toast('周期不一致，请先解除关联');return false}
+  db=ZhoujiLists.undo(db,l.type,x.id,periodTime(e.date));
+ }
+ delete db.entries.find(row=>row.id===e.id).link.written;
+ return true;
+}
+function reflectSource(type,x,done){
+ if(!x||x.frequency==='legacy')return true;
+ const e=scheduled(type,x);
+ if(!e||!e.plan)return true;
+ if(done){
+  if(e.status!=='done'&&!confirm(e.actual?'保留已有实际时长，将关联日程标为完成？':'同时将关联日程按计划时长记为完成？'))return false;
+  e.actual??={...e.plan};e.status='done';e.link.written=true;
+ }else if(e.status==='done'){
+  if(!confirm('同时撤销关联日程的实际记录并保留计划？'))return false;
+  e.actual=null;e.status='planned';delete e.link.written;
+ }
+ return true;
 }
 function detach(type,id){
  for(const e of db.entries)if(e.link?.type===type&&e.link.id===id)delete e.link;
@@ -826,10 +898,13 @@ function breakdown(s){
 }
 
 function renderChecklist(type){
- const someday=type==='someday',items=db.checklists[type]||[],active=items.filter(x=>!ZhoujiLists.isCompleted(x)),done=items.filter(x=>ZhoujiLists.isCompleted(x));
+ const someday=type==='someday',items=db.checklists[type]||[];
+ const practice=x=>someday&&['daily','weekly'].includes(x.frequency);
+ const archived=x=>!practice(x)&&ZhoujiLists.isCompleted(x);
+ const active=items.filter(x=>!archived(x)),archive=items.filter(archived);
  const label={none:'一次',daily:'每天',weekly:'每周',legacy:'待选择'};
- const row=(item,index)=>{const completed=ZhoujiLists.isCompleted(item),legacy=item.frequency==='legacy',date=checklistDate(item);return`<div class="check-item ${completed?'period-done':''}"><button class="check-done" data-action="list-${completed||item.completed?'undo':'complete'}" data-list="${type}" data-id="${escapeHtml(item.id)}" aria-label="${completed||item.completed?'撤销完成':'完成'}${escapeHtml(item.title)}">${completed||item.completed?'↶':''}</button><div class="check-title">${escapeHtml(item.title)}<div class="check-meta">${escapeHtml(date)}${someday?` · ${label[item.frequency]}${item.count?` · ${item.count}次`:''}${legacy?' · 请编辑选择周期':''}`:''}</div></div>${linkButton(type,item)}<div class="check-actions"><button data-action="list-up" data-list="${type}" data-id="${escapeHtml(item.id)}" ${index===0?'disabled':''} title="上移">↑</button><button data-action="list-down" data-list="${type}" data-id="${escapeHtml(item.id)}" title="下移">↓</button><button data-action="list-edit" data-list="${type}" data-id="${escapeHtml(item.id)}">编辑</button><button data-action="list-delete" data-list="${type}" data-id="${escapeHtml(item.id)}">删除</button></div></div>`};
- return `<section class="paper list-page"><div class="list-head"><h2>${someday?'待定事项':'生活事务'}</h2></div><div class="list-add"><input class="control" id="list-new-title" maxlength="200" placeholder="输入事项名称">${someday?'<select class="control list-frequency" id="list-new-frequency"><option value="none">一次</option><option value="daily">每天</option><option value="weekly">每周</option></select>':''}<button class="btn primary" data-action="list-add" data-list="${type}">添加</button></div><div class="check-items">${!someday&&items.length>5?'<input class="control" id="find-errands" placeholder="搜索生活事务">':''}${active.length?[false,true].map(flag=>{const group=active.filter(x=>!!scheduled(type,x)===flag);return group.length?`<h3 class="group-label">${flag?'已安排':'尚未安排'} <b>${group.length}</b></h3>${group.map(x=>row(x,items.indexOf(x))).join('')}`:''}).join(''):'<div class="check-empty">还没有事项</div>'}</div>${done.length?`<details class="completed-group"><summary>已完成 ${done.length} 项</summary>${done.map(item=>row(item,items.indexOf(item))).join('')}</details>`:''}</section>`
+ const row=(item,index)=>{const completed=ZhoujiLists.isCompleted(item),legacy=item.frequency==='legacy',date=checklistDate(item);return`<div class="check-item ${completed&&practice(item)?'practice-done':completed?'period-done':''}"><button class="check-done" data-action="list-${completed||item.completed?'undo':'complete'}" data-list="${type}" data-id="${escapeHtml(item.id)}" aria-label="${completed||item.completed?'撤销完成':'完成'}${escapeHtml(item.title)}">${completed||item.completed?practice(item)?'✓':'↶':''}</button><div class="check-title">${escapeHtml(item.title)}<div class="check-meta">${escapeHtml(date)}${someday?` · ${label[item.frequency]}${item.count?` · ${item.count}次`:''}${legacy?' · 请编辑选择周期':''}`:''}</div></div>${linkButton(type,item)}<div class="check-actions"><button data-action="list-up" data-list="${type}" data-id="${escapeHtml(item.id)}" ${index===0?'disabled':''} title="上移">↑</button><button data-action="list-down" data-list="${type}" data-id="${escapeHtml(item.id)}" title="下移">↓</button><button data-action="list-edit" data-list="${type}" data-id="${escapeHtml(item.id)}">编辑</button><button data-action="list-delete" data-list="${type}" data-id="${escapeHtml(item.id)}">删除</button></div></div>`};
+ return `<section class="paper list-page"><div class="list-head"><h2>${someday?'兴趣事项':'生活事务'}</h2></div><div class="list-add"><input class="control" id="list-new-title" maxlength="200" placeholder="输入事项名称">${someday?'<select class="control list-frequency" id="list-new-frequency"><option value="none">一次</option><option value="daily">每天</option><option value="weekly">每周</option></select>':''}<button class="btn primary" data-action="list-add" data-list="${type}">添加</button></div><div class="check-items">${!someday&&items.length>5?'<input class="control" id="find-errands" placeholder="搜索生活事务">':''}${active.length||someday?[false,true].map(flag=>{const group=active.filter(x=>(someday?practice(x):!!scheduled(type,x))===flag);return group.length||someday?`<h3 class="group-label">${someday?(flag?'持续练习':'兴趣清单'):flag?'已安排':'生活清单'} <b>${group.length}</b></h3>${group.map(x=>row(x,items.indexOf(x))).join('')}`:''}).join(''):'<div class="check-empty">还没有事项</div>'}</div>${archive.length||someday?`<details class="completed-group"><summary>${someday?"已归档":"已完成"} ${archive.length} 项</summary>${archive.map(item=>row(item,items.indexOf(item))).join('')}</details>`:''}</section>`
 }
 function addChecklistItem(type){const input=document.getElementById('list-new-title'),title=input?.value||'',frequency=document.getElementById('list-new-frequency')?.value||'none';try{db=ZhoujiLists.add(db,type,title,frequency,uid);save();render();document.getElementById('list-new-title')?.focus();toast('事项已添加')}catch(e){toast(e.message)}}
 function checklistItem(type,id){return db.checklists[type]?.find(item=>item.id===id)}
@@ -838,14 +913,14 @@ function renderWeek(){
  return `<section class="paper week-paper">
  <div class="bar week-bar"><div class="date-nav"><button class="btn icon nav-arrow" data-action="week-prev" title="上一周" aria-label="上一周">‹</button><div class="date-range">${fmtRange()}</div><span class="week-count">${addDays(weekAnchor,3).getFullYear()}年第${isoWeekNumber(weekAnchor)}周</span><button class="btn icon nav-arrow" data-action="week-next" title="下一周" aria-label="下一周">›</button></div></div>
  <div class="week-tools"><div class="seg quick-weeks">${[[-1,'上周'],[0,'本周'],[1,'下周'],[2,'下下周']].map(([o,n])=>`<button class="${preset===String(o)?'selected':''}" data-action="preset" data-offset="${o}">${n}</button>`).join('')}</div>
- <button class="week-copy" data-action="copy-week">复制上周</button><button class="btn small print-btn" data-action="print">打印</button></div>
+ <button class="week-help" data-action="week-help" aria-label="周表帮助">?</button><button class="week-copy"  data-action="copy-week">复制上周</button><button class="btn small print-btn" data-action="print">打印</button></div>
  <div class="schedule-mobile"><div class="mobile-slot-head"><div></div>${SLOTS.map(slot=>`<div>${SLOT_NAMES[slot]}</div>`).join('')}</div>${weekDates().map((date,i)=>{const today=date===iso(new Date());
  const dateItems=db.entries.filter(e=>e.date===date),count=dateItems.filter(e=>e.actual).length;
  return `<div class="mobile-day-row ${today?'is-today':''}">
    <div data-v58-day="${date}" role="button" tabindex="0" aria-label="查看${date}全部日程" title="查看全天日程" class="day ${today?'today':''}"><div class="dayname">${DAYS[i]}</div><div class="daydate">${fmtShort(date)}</div>${today?'<div class="today-tag">今天</div>':''}
    ${count?`<span class="day-done">✓${count}</span>`:''}</div>${SLOTS.map(slot=>renderCell(date,slot)).join('')}</div>`}).join('')}</div>
  <div class="schedule-desktop"><div class="desktop-week-head"><div></div>${weekDates().map((date,i)=>`<div data-v58-day="${date}" role="button" tabindex="0" aria-label="查看${date}全部日程" title="查看全天日程" class="desktop-date ${date===iso(new Date())?'today':''}">${DAYS[i]}<small>${fmtShort(date)}</small></div>`).join('')}</div>${SLOTS.map(slot=>`<div class="desktop-slot-row"><div class="desktop-slot-name">${SLOT_NAMES[slot]}</div>${weekDates().map(date=>renderCell(date,slot)).join('')}</div>`).join('')}</div>
- <div class="legend"><span>点多项格展开 · ○ 计划</span><span>✓ 完成</span><span>◐ 部分</span><span>– 未做</span><span>! 补记</span></div></section>`
+</section>`
 }
 function renderCell(date,slot){
   const entries=db.entries.filter(x=>x.date===date&&x.slot===slot).sort((a,b)=>(a.plan?.start||a.actual?.start||'99:99').localeCompare(b.plan?.start||b.actual?.start||'99:99'));
@@ -882,7 +957,7 @@ render=function(){
    document.querySelectorAll('.compact .event-main').forEach(b=>b.tabIndex=-1);
    document.querySelectorAll('.compact .event-quick').forEach(b=>b.tabIndex=-1);
   }
-  if(page==='settings')document.getElementById('content').insertAdjacentHTML('beforeend','<p class="helper" style="text-align:center">周迹　6.0.0 · 本地优先存储</p>');
+  if(page==='settings')document.getElementById('content').insertAdjacentHTML('beforeend','<p class="helper" style="text-align:center">周迹　6.1.0 · 本地优先存储</p>');
   if(page!=='week')return;
   const dates=weekDates();
   document.querySelectorAll('.mobile-day-row .day').forEach((el,i)=>{el.dataset.v58Day=dates[i];el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',dates[i]+'的全部日程');});
@@ -908,9 +983,9 @@ function computeStats(mode){const list=db.entries.filter(e=>dateWithin(e.date,mo
 const group=db.categories.map(c=>({category:c,items:actual.filter(e=>e.actual.categoryId===c.id)})).map(g=>({...g,count:g.items.length,parts:g.items.reduce((a,e)=>a+(e.actual.parts?.length||1),0),minutes:g.items.reduce((a,e)=>a+e.actual.duration,0)})).filter(g=>g.count);
 return{actualCount:actual.length,fragmentCount:actual.reduce((a,e)=>a+(e.actual.parts?.length||1),0),totalMins:actual.reduce((a,e)=>a+e.actual.duration,0),plannedCount:plans.length,plannedMins:plans.reduce((a,e)=>a+e.plan.duration,0),doneCount:donePlans.length,skippedCount:plans.filter(e=>e.status==='skipped').length,pendingCount:plans.filter(e=>e.status==='planned').length,group}}
 function renderStats(){const s=computeStats(statsMode),max=Math.max(1,...s.group.map(g=>g.minutes)),monthLabel=`${statsMonth.slice(0,4)}年${Number(statsMonth.slice(5))}月`;
-return `<section class="paper"><div class="bar"><div><h2>时间统计</h2><div class="info">只统计确认过的实际记录；计划时长单独列出</div></div><div class="bar-right"><div class="seg"><button data-action="stat-mode" data-mode="week" class="${statsMode==='week'?'selected':''}">按周</button><button data-action="stat-mode" data-mode="month" class="${statsMode==='month'?'selected':''}">按月</button></div></div></div><div class="bar" style="border-top:1px solid var(--line);padding-top:11px;padding-bottom:11px"><div style="font-weight:750;font-size:13px">${statsMode==='week'?fmtRange():monthLabel}</div><div class="bar-right">${statsMode==='month'?`<button class="btn small" data-action="month-prev">‹ 上月</button><input type="month" class="control" id="month-select" style="width:145px;min-height:33px;padding:6px" value="${statsMonth}"><button class="btn small" data-action="month-next">下月 ›</button>`:`<button class="btn small" data-action="week-prev">‹ 上周</button><button class="btn small" data-action="week-next">下周 ›</button><button class="btn small" data-action="preset" data-offset="0">本周</button>`}</div></div></section>
-<div class="stat-grid"><div class="metric"><div class="value">${s.actualCount}</div><div class="label">实际完成次数</div><div class="aside">含临时活动 · ${s.fragmentCount}个记录片段</div></div><div class="metric"><div class="value">${dur(s.totalMins)}</div><div class="label">实际投入时间</div><div class="aside">只计算已记录的时长</div></div><div class="metric"><div class="value">${s.plannedCount}</div><div class="label">计划活动次数</div><div class="aside">计划合计 ${dur(s.plannedMins)}</div></div><div class="metric"><div class="value">${s.plannedCount?Math.round(s.doneCount/s.plannedCount*100)+'%':'—'}</div><div class="label">计划已执行比例</div><div class="aside">已执行 ${s.doneCount} · 待确认 ${s.pendingCount} · 未做 ${s.skippedCount}</div></div></div>
-${breakdown(s)}<section class="paper stats-card"><h2 class="section-title">实际时间按分类统计</h2>${!s.group.length?'<div class="empty-state"><div class="empty-icon">◷</div>当前范围还没有确认过的实际活动。<br>先在时间表中点“按计划完成”，或直接添加实际记录。</div>':`<div class="stats-head"><div>分类</div><div>次数</div><div>总时长</div><div>时间占比</div></div>${s.group.map(g=>`<div class="stats-row"><div class="cname"><span class="stats-cat-icon" style="color:${color(g.category.color)}">${iconSvg(g.category.icon)}</span>${escapeHtml(g.category.name)}</div><div>${g.count}项${g.parts!==g.count?`<div class="smallnote">${g.parts}次片段</div>`:''}</div><div><b>${dur(g.minutes)}</b></div><div><span class="smallnote">${s.totalMins?Math.round(g.minutes/s.totalMins*100):0}%</span><div class="track" style="margin-top:6px"><div class="track-fill" style="background:${color(g.category.color)};width:${Math.round(g.minutes/max*100)}%"></div></div></div></div>`).join('')}`}</section><p class="footnote">“部分完成”计为一次实际活动。碎片记录可把5+10+8分钟合并为一项活动，实际时长23分钟；“未进行”和“待记录”不计入实际时长。跨月份按活动发生的日期归属月份。</p>`}
+return `<section class="paper"><div class="bar"><div><h2>时间统计</h2></div><div class="bar-right"><div class="seg"><button data-action="stat-mode" data-mode="week" class="${statsMode==='week'?'selected':''}">按周</button><button data-action="stat-mode" data-mode="month" class="${statsMode==='month'?'selected':''}">按月</button></div></div></div><div class="bar" style="border-top:1px solid var(--line);padding-top:11px;padding-bottom:11px"><div style="font-weight:750;font-size:13px">${statsMode==='week'?fmtRange():monthLabel}</div><div class="bar-right">${statsMode==='month'?`<button class="btn small" data-action="month-prev">‹ 上月</button><input type="month" class="control" id="month-select" style="width:145px;min-height:33px;padding:6px" value="${statsMonth}"><button class="btn small" data-action="month-next">下月 ›</button>`:`<button class="btn small" data-action="week-prev">‹ 上周</button><button class="btn small" data-action="week-next">下周 ›</button><button class="btn small" data-action="preset" data-offset="0">本周</button>`}</div></div></section>
+<div class="stat-grid"><div class="metric"><div class="value">${s.actualCount}</div><div class="label">实际完成次数</div><div class="aside">含临时活动 · ${s.fragmentCount}个记录片段</div></div><div class="metric"><div class="value">${dur(s.totalMins)}</div><div class="label">实际投入时间</div></div><div class="metric"><div class="value">${s.plannedCount}</div><div class="label">计划活动次数</div><div class="aside">计划合计 ${dur(s.plannedMins)}</div></div><div class="metric"><div class="value">${s.plannedCount?Math.round(s.doneCount/s.plannedCount*100)+'%':'—'}</div><div class="label">计划已执行比例</div><div class="aside">已执行 ${s.doneCount} · 待确认 ${s.pendingCount} · 未做 ${s.skippedCount}</div></div></div>
+${breakdown(s)}<section class="paper stats-card"><h2 class="section-title">分类时间占比</h2>${s.totalMins?`<div class="share61" role="img" aria-label="实际投入时间占比">${s.group.filter(g=>g.minutes).map(g=>`<span style="flex:${g.minutes};background:${color(g.category.color)}" title="${escapeHtml(g.category.name)} · ${dur(g.minutes)}"></span>`).join('')}</div>`:''}${!s.group.length?'<div class="empty-state"><div class="empty-icon">◷</div>当前范围还没有确认过的实际活动。<br>先在时间表中点“按计划完成”，或直接添加实际记录。</div>':`<div class="stats-head"><div>分类</div><div>次数</div><div>总时长</div><div>时间占比</div></div>${s.group.map(g=>`<div class="stats-row"><div class="cname"><span class="stats-cat-icon" style="color:${color(g.category.color)}">${iconSvg(g.category.icon)}</span>${escapeHtml(g.category.name)}</div><div>${g.count}项${g.parts!==g.count?`<div class="smallnote">${g.parts}次片段</div>`:''}</div><div><b>${dur(g.minutes)}</b></div><div><span class="smallnote">${s.totalMins?Math.round(g.minutes/s.totalMins*100):0}%</span><div class="track" style="margin-top:6px"><div class="track-fill" style="background:${color(g.category.color)};width:${Math.round(g.minutes/max*100)}%"></div></div></div></div>`).join('')}`}</section><p class="footnote">“部分完成”计为一次实际活动。碎片记录可把5+10+8分钟合并为一项活动，实际时长23分钟；“未进行”和“待记录”不计入实际时长。跨月份按活动发生的日期归属月份。</p>`}
 function palettePicker(cat){return `<div class="palette-picker"><div class="palette-caption">为「${escapeHtml(cat.name)}」挑一个喜欢的颜色 · 点击即保存</div>${COLOR_GROUPS.map(g=>`<div class="palette-group"><span class="palette-group-label">${g.name}</span><div class="palette-dots">${g.colors.map(([name,hex])=>`<button class="palette-dot ${cat.color.toLowerCase()===hex.toLowerCase()?'is-selected':''}" style="--swatch:${hex}" data-action="pick-color" data-id="${escapeHtml(cat.id)}" data-color="${hex}" title="${name}" aria-label="${name}${cat.color.toLowerCase()===hex.toLowerCase()?'（当前颜色）':''}">${cat.color.toLowerCase()===hex.toLowerCase()?'✓':''}</button>`).join('')}</div></div>`).join('')}<label class="custom-color">自选其他颜色 <input type="color" value="${color(cat.color)}" data-action="cat-color" data-id="${escapeHtml(cat.id)}" aria-label="自定义${escapeHtml(cat.name)}的颜色"></label></div>`}
 function iconPicker(cat){return `<div class="icon-picker" aria-label="分类图标选择"><div class="icon-caption">为「${escapeHtml(cat.name)}」选择图标 · 点击即保存</div><div class="icon-grid">${ICONS.map(([name,label])=>`<button type="button" class="icon-choice ${cat.icon===name?'is-selected':''}" data-action="pick-icon" data-id="${escapeHtml(cat.id)}" data-icon="${name}" title="${label}" aria-label="${label}">${iconSvg(name)}<span>${label}</span></button>`).join('')}</div></div>`}
 function distinctColorFor(name,index){
@@ -965,14 +1040,27 @@ const rawParts=kind==='actual'?(document.getElementById('entry-parts')?.value.tr
  if(computedDuration>1440){toast('同一天累计时长不能超过1440分钟');return}
  const seg={categoryId,title:db.entries.find(x=>x.id===modal.id)?.[kind]?.title??title,start,duration:computedDuration,note,parts:parts||[]};
 let e=db.entries.find(x=>x.id===modal.id);
+if(e?.link&&e.date!==pos.date&&e.link.type!=='work'){
+ const x=origin(e.link);
+ if(x&&occurrence(e.link.type,x,pos.date)!==e.link.period){
+  if(kind!=='plan')return toast('请先在计划中调整执行周期');
+  if(e.actual||scheduled(e.link.type,x,pos.date)||ZhoujiLists.isCompleted(x,periodTime(pos.date)))return toast('该周期已有记录，请先解除关联或选择其他日期');
+  e.link.period=occurrence(e.link.type,x,pos.date);
+ }
+}
 if(kind==='plan'){
 if(!e&&modal.link){
  const x=origin(modal.link);
- if(!x||occurrence(modal.link.type,x)!==modal.link.period||scheduled(modal.link.type,x)||x.completed||x.frequency&&ZhoujiLists.isCompleted(x))return toast('来源状态已变化，请重新打开');
+ if(!x||occurrence(modal.link.type,x)!==modal.link.period||scheduled(modal.link.type,x,pos.date)||x.completed||x.frequency&&ZhoujiLists.isCompleted(x,periodTime(pos.date)))return toast('该周期已安排或来源状态已变化');
+  modal.link.period=occurrence(modal.link.type,x,pos.date);
  }
  if(!e){e={id:uid(),...pos,...cleanLink(modal.link),plan:seg,actual:null,status:'planned'};db.entries.push(e)}else{Object.assign(e,pos);e.plan=seg;if(!e.actual&&e.status!=='skipped')e.status='planned'}
 }else{
 const status=document.querySelector('input[name="record-status"]:checked')?.value||'done';
+if(e?.status==='done'&&status!=='done'){
+ if(!reverseOrigin(e))return;
+ e=db.entries.find(x=>x.id===modal.id);
+}
 if(status==='skipped'||status==='planned'){if(!e||!e.plan){toast('没有计划的记录不能标记为未进行或待记录');return}e.actual=null;e.status=status;Object.assign(e,pos)}
 else{if(!e){e={id:uid(),...pos,plan:null,actual:seg,status};db.entries.push(e)}else{Object.assign(e,pos);e.actual=seg;e.status=status}}
 }
@@ -1025,20 +1113,29 @@ case'arrange':startArrangement(btn.dataset.list,btn.dataset.id);break;
 case'jump-link':jumpTo(btn.dataset.id);break;
 case'unlink':{const e=db.entries.find(x=>x.id===modal.id);if(JSON.stringify(e)!==modal.snapshot)return toast('日程已更新，请重新打开');if(e&&confirm('解除关联并保留日程和原事项？')){delete e.link;save();closeModal();render()}break}
 case'copy-one':{const p=collectPosition(),e=db.entries.find(x=>x.id===modal.id);if(p&&e?.plan)copyPlans([{...p,plan:e.plan}]);break}
+case'week-help':alert('点日期查看全天，点密集格展开，点 ＋ 添加。\n○ 计划　✓ 完成　◐ 部分完成　– 未做　! 补记');break;
 case'copy-week':copyPrevious();break;
 case'sync-login':syncAuth();break;
 case'sync-now':syncRuntime.sync().then(()=>{render();toast('同步完成')}).catch(e=>{render();toast('同步失败：'+e.message)});break;
 case'sync-logout':syncRuntime.api.signOut().catch(()=>{}).finally(()=>{syncRuntime.clearSessionData();render();toast('已退出登录，本地数据保留')});break;
 case'list-add':addChecklistItem(btn.dataset.list);break;
 case'work-add':{try{const title=document.getElementById('work-title').value,due=document.getElementById('work-due').value,kind=document.getElementById('work-repeat').value,raw=document.getElementById('work-rule').value,time=document.getElementById('work-time').value;db.workItems=ZhoujiWork.add(db.workItems,title,due,workRule(kind,due,raw),uid(),undefined,time);save();render();toast('工作事项已添加')}catch(e){toast(e.message)}break}
+case'work-undo':{
+ const x=db.workItems.find(i=>i.id===btn.dataset.id),last=x?.history.at(-1);
+ if(!last||last.due!==btn.dataset.due)break;
+ const e=db.entries.find(r=>r.link?.type==='work'&&r.link.id===x.id&&r.link.period===last.due);
+ if(!confirm(e?.actual?'撤销这次工作完成和关联实际记录，保留原计划？':'撤销这次完成，恢复原截止日期？'))break;
+ if(!restoreWork(x,last.due))break;
+ if(e){if(e.status==='done'){e.actual=null;e.status='planned'}delete e.link.written}
+ save();render();toast('已撤销完成');break;}
 case'work-complete':{
  const item=db.workItems.find(x=>x.id===btn.dataset.id);
  if(!item||item.due!==btn.dataset.due||Date.now()-lastWorkDone<650)break;
  lastWorkDone=Date.now();
- db.workItems=ZhoujiWork.complete(db.workItems,btn.dataset.id);save();render();toast('已记录完成');break;}
+ if(!reflectSource('work',item,true))break;db.workItems=ZhoujiWork.complete(db.workItems,btn.dataset.id);save();render();toast('已记录完成');break;}
 case'work-delete':{const item=db.workItems.find(x=>x.id===btn.dataset.id);if(item&&window.confirm(`删除“${item.title}”及其完成记录？`)){detach('work',item.id);db.workItems=db.workItems.filter(x=>x.id!==item.id);save();render();toast('已删除')}break}
-case'list-complete':try{db=ZhoujiLists.complete(db,btn.dataset.list,btn.dataset.id);save();render();toast(checklistItem(btn.dataset.list,btn.dataset.id)?.frequency==='none'?'已完成':'本周期已完成')}catch(e){toast(e.message)}break;
-case'list-undo':db=ZhoujiLists.undo(db,btn.dataset.list,btn.dataset.id);save();render();toast('已撤销本周期完成');break;
+case'list-complete':try{if(!reflectSource(btn.dataset.list,checklistItem(btn.dataset.list,btn.dataset.id),true))break;db=ZhoujiLists.complete(db,btn.dataset.list,btn.dataset.id);save();render();toast(checklistItem(btn.dataset.list,btn.dataset.id)?.frequency==='none'?'已完成':'本周期已完成')}catch(e){toast(e.message)}break;
+case'list-undo':if(!reflectSource(btn.dataset.list,checklistItem(btn.dataset.list,btn.dataset.id),false))break;db=ZhoujiLists.undo(db,btn.dataset.list,btn.dataset.id);save();render();toast('已撤销本周期完成');break;
 case'list-up':db=ZhoujiLists.move(db,btn.dataset.list,btn.dataset.id,-1);save();render();break;
 case'list-down':db=ZhoujiLists.move(db,btn.dataset.list,btn.dataset.id,1);save();render();break;
 case'list-edit':listEditor(btn.dataset.list,btn.dataset.id);break;
@@ -1107,9 +1204,9 @@ if(memoryOnly)toast('请通过导出 JSON 定期保存数据');
 try{const test=KEY+'-test';localStorage.setItem(test,'1');localStorage.removeItem(test)}catch{memoryOnly=true;toast('⚠️ 当前浏览器禁止本地存储，请使用其他浏览器或及时备份')}
 
 
-function v58Local(s){const d=new Date(s),p=n=>String(n).padStart(2,"0");return Number.isNaN(d.getTime())?s.slice(0,10):`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}; function renderWork(){const today=v58Local(new Date().toISOString()),items=db.workItems||[],active=items.filter(x=>!x.completed).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||"99:99").localeCompare(b.time||"99:99")||a.order-b.order),history=items.flatMap(x=>x.history.map(h=>({...h,title:x.title}))).sort((a,b)=>b.completedAt.localeCompare(a.completedAt));const row=x=>{const days=Math.round((parseDate(x.due)-parseDate(today))/86400000),late=days===0&&x.time&&x.time<new Date().toTimeString().slice(0,5),state=late?'overdue':ZhoujiWork.status(x,today);return `<div class="check-item work-item ${state}"><button class="check-done" data-action="work-complete" data-due="${x.due}" data-id="${escapeHtml(x.id)}" aria-label="完成 ${escapeHtml(x.title)}"></button><div><div class="check-title">${escapeHtml(x.title)}</div><div class="check-meta">${x.due} ${x.time||''} · ${v58WorkNames[x.repeat.kind]}${x.repeat.kind==='weekly'?' / 周'+'一二三四五六日'[x.repeat.weekday-1]:x.repeat.kind==='monthly'?' / '+x.repeat.day+'日':''} · ${late?'已过时':days<0?'逾期 '+(-days)+' 天':days===0?'今天':days+' 天后'}</div></div>${linkButton('work',x)}<details class="v58-action-more"><summary>更多</summary><div class="check-actions"><button data-action="work-edit" data-id="${escapeHtml(x.id)}">编辑</button><button data-action="work-delete" data-id="${escapeHtml(x.id)}">删除</button></div></details></div>`};const groups=['已逾期','今天','明天','未来 7 天','更晚'].map(n=>[n,[]]);
+function v58Local(s){const d=new Date(s),p=n=>String(n).padStart(2,"0");return Number.isNaN(d.getTime())?s.slice(0,10):`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}; function renderWork(){const today=v58Local(new Date().toISOString()),items=db.workItems||[],active=items.filter(x=>!x.completed).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||"99:99").localeCompare(b.time||"99:99")||a.order-b.order),history=items.flatMap(x=>x.history.map(h=>({...h,title:x.title,source:x.id,latest:h===x.history.at(-1)}))).sort((a,b)=>b.completedAt.localeCompare(a.completedAt));const row=x=>{const days=Math.round((parseDate(x.due)-parseDate(today))/86400000),late=days===0&&x.time&&x.time<new Date().toTimeString().slice(0,5),state=late?'overdue':ZhoujiWork.status(x,today);return `<div class="check-item work-item ${state}"><button class="check-done" data-action="work-complete" data-due="${x.due}" data-id="${escapeHtml(x.id)}" aria-label="完成 ${escapeHtml(x.title)}"></button><div><div class="check-title">${escapeHtml(x.title)}</div><div class="check-meta">${x.due} ${x.time||''} · ${v58WorkNames[x.repeat.kind]}${x.repeat.kind==='weekly'?' / 周'+'一二三四五六日'[x.repeat.weekday-1]:x.repeat.kind==='monthly'?' / '+x.repeat.day+'日':''} · ${late?'已过时':days<0?'逾期 '+(-days)+' 天':days===0?'今天':days+' 天后'}</div></div>${linkButton('work',x)}<details class="v58-action-more"><summary aria-label="更多操作" title="更多操作">•••</summary><div class="check-actions"><button data-action="work-edit" data-id="${escapeHtml(x.id)}">编辑</button><button data-action="work-delete" data-id="${escapeHtml(x.id)}">删除</button></div></details></div>`};const groups=['已逾期','今天','明天','未来 7 天','更晚'].map(n=>[n,[]]);
  for(const x of active){const d=Math.round((parseDate(x.due)-parseDate(today))/86400000);groups[d<0||d===0&&x.time&&x.time<new Date().toTimeString().slice(0,5)?0:d===0?1:d===1?2:d<=7?3:4][1].push(x)}
- return `<section class="paper list-page work-page"><div class="list-head"><h2>工作事项</h2><button class="btn primary" data-action="work-new">新建工作</button></div>${active.length?groups.map(([n,a])=>a.length?`<section class="v58-work-group"><h3>${n} <small>${a.length}</small></h3><div class="check-items">${a.map(row).join("")}</div></section>`:"").join(""):`<div class="check-empty">没有待完成工作事项</div>`}<details class="completed-group"><summary>历史完成记录 ${history.length} 条</summary>${history.map(h=>`<div class="check-item"><div><div class="check-title">${escapeHtml(h.title)}</div><div class="check-meta">应完成 ${escapeHtml(h.due)} · 实际 ${escapeHtml(v58Local(h.completedAt))}</div></div></div>`).join("")}</details></section>`};const v58OldChecklist=renderChecklist;renderChecklist=function(type){return v58OldChecklist(type).replace(/<div class="check-actions">([\s\S]*?)<\/div>/g,(_,a)=>`<details class="v58-action-more"><summary>更多</summary><div class="check-actions">${a}</div></details>`)};document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||!["work-new","work-edit"].includes(b.dataset.action))return;e.preventDefault();e.stopImmediatePropagation();const item=b.dataset.action==="work-edit"?(db.workItems||[]).find(x=>x.id===b.dataset.id):null;if(b.dataset.action==="work-edit"&&!item)return;const v=x=>escapeHtml(x||""),kind=item?.repeat?.kind||"once";const box=document.createElement("div");box.className="v58-work-overlay";box.innerHTML=`<form class="v58-work-form" role="dialog" aria-modal="true" aria-label="${item?"编辑":"新建"}工作"><h2>${item?"编辑":"新建"}工作</h2><label>工作名称<input name="title" maxlength="200" required value="${v(item?.title)}"></label><label>截止日期<input name="due" type="date" required value="${v(item?.due||v58Local(new Date().toISOString()))}"></label><label>具体时间（可不设）<input name="time" type="time" value="${v(item?.time)}"></label><label>重复规则<select name="kind">${Object.entries(v58WorkNames).map(([k,n])=>`<option value="${k}" ${k===kind?"selected":""}>${n}</option>`).join("")}</select></label><label class="v58-weekday">星期<select name="weekday">${["一","二","三","四","五","六","日"].map((n,i)=>`<option value="${i+1}" ${item?.repeat?.weekday===i+1?"selected":""}>周${n}</option>`).join("")}</select></label><label class="v58-monthday">每月几号<input name="monthday" type="number" min="1" max="31" value="${item?.repeat?.day||1}"></label><p class="v58-next"></p><div class="v58-form-actions"><button type="button" class="v58-cancel">取消</button><button class="btn primary" type="submit">保存</button></div></form>`;document.body.appendChild(box);const f=box.querySelector("form"),weekly=box.querySelector(".v58-weekday"),monthly=box.querySelector(".v58-monthday");const update=()=>{const k=f.elements.kind.value;weekly.hidden=k!=="weekly";monthly.hidden=k!=="monthly";try{const r=workRule(k,f.elements.due.value,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value);box.querySelector(".v58-next").textContent=k==="once"?"":("下次日期："+ZhoujiWork.nextDue(f.elements.due.value,r))}catch(_){box.querySelector(".v58-next").textContent=""}};f.addEventListener("change",update);update();box.addEventListener("click",ev=>{if(ev.target===box||ev.target.closest(".v58-cancel")){box.remove();b.focus()}});f.addEventListener("submit",ev=>{ev.preventDefault();try{const k=f.elements.kind.value,d=f.elements.due.value,r=workRule(k,d,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value),t=f.elements.title.value,clock=f.elements.time.value;if(item&&JSON.stringify(db.workItems.find(x=>x.id===item.id))!==JSON.stringify(item))return toast('事项已更新，请重新打开');
+ return `<section class="paper list-page work-page"><div class="list-head"><h2>工作事项</h2><button class="btn primary" data-action="work-new">新建工作</button></div>${active.length?groups.map(([n,a])=>a.length?`<section class="v58-work-group"><h3>${n} <small>${a.length}</small></h3><div class="check-items">${a.map(row).join("")}</div></section>`:"").join(""):`<div class="check-empty">没有待完成工作事项</div>`}<details class="completed-group"><summary>历史完成记录 ${history.length} 条</summary>${history.map(h=>`<div class="check-item"><div><div class="check-title">${escapeHtml(h.title)}</div><div class="check-meta">应完成 ${escapeHtml(h.due)} · 实际 ${escapeHtml(v58Local(h.completedAt))}</div></div>${h.latest?`<button class="linked" data-action="work-undo" data-id="${escapeHtml(h.source)}" data-due="${escapeHtml(h.due)}">撤销完成</button>`:''}</div>`).join("")}</details></section>`};const v58OldChecklist=renderChecklist;renderChecklist=function(type){return v58OldChecklist(type).replace(/<div class="check-actions">([\s\S]*?)<\/div>/g,(_,a)=>`<details class="v58-action-more"><summary aria-label="更多操作" title="更多操作">•••</summary><div class="check-actions">${a}</div></details>`)};document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||!["work-new","work-edit"].includes(b.dataset.action))return;e.preventDefault();e.stopImmediatePropagation();const item=b.dataset.action==="work-edit"?(db.workItems||[]).find(x=>x.id===b.dataset.id):null;if(b.dataset.action==="work-edit"&&!item)return;const v=x=>escapeHtml(x||""),kind=item?.repeat?.kind||"once";const box=document.createElement("div");box.className="v58-work-overlay";box.innerHTML=`<form class="v58-work-form" role="dialog" aria-modal="true" aria-label="${item?"编辑":"新建"}工作"><h2>${item?"编辑":"新建"}工作</h2><label>工作名称<input name="title" maxlength="200" required value="${v(item?.title)}"></label><label>截止日期<input name="due" type="date" required value="${v(item?.due||v58Local(new Date().toISOString()))}"></label><label>具体时间（可不设）<input name="time" type="time" value="${v(item?.time)}"></label><label>重复规则<select name="kind">${Object.entries(v58WorkNames).map(([k,n])=>`<option value="${k}" ${k===kind?"selected":""}>${n}</option>`).join("")}</select></label><label class="v58-weekday">星期<select name="weekday">${["一","二","三","四","五","六","日"].map((n,i)=>`<option value="${i+1}" ${item?.repeat?.weekday===i+1?"selected":""}>周${n}</option>`).join("")}</select></label><label class="v58-monthday">每月几号<input name="monthday" type="number" min="1" max="31" value="${item?.repeat?.day||1}"></label><p class="v58-next"></p><div class="v58-form-actions"><button type="button" class="v58-cancel">取消</button><button class="btn primary" type="submit">保存</button></div></form>`;document.body.appendChild(box);const f=box.querySelector("form"),weekly=box.querySelector(".v58-weekday"),monthly=box.querySelector(".v58-monthday");const update=()=>{const k=f.elements.kind.value;weekly.hidden=k!=="weekly";monthly.hidden=k!=="monthly";try{const r=workRule(k,f.elements.due.value,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value);box.querySelector(".v58-next").textContent=k==="once"?"":("下次日期："+ZhoujiWork.nextDue(f.elements.due.value,r))}catch(_){box.querySelector(".v58-next").textContent=""}};f.addEventListener("change",update);update();box.addEventListener("click",ev=>{if(ev.target===box||ev.target.closest(".v58-cancel")){box.remove();b.focus()}});f.addEventListener("submit",ev=>{ev.preventDefault();try{const k=f.elements.kind.value,d=f.elements.due.value,r=workRule(k,d,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value),t=f.elements.title.value,clock=f.elements.time.value;if(item&&JSON.stringify(db.workItems.find(x=>x.id===item.id))!==JSON.stringify(item))return toast('事项已更新，请重新打开');
  const linked=item&&scheduled('work',item);
  db.workItems=item?ZhoujiWork.edit(db.workItems,item.id,t,d,r,clock):ZhoujiWork.add(db.workItems,t,d,r,uid(),undefined,clock);if(linked&&!linked.link.written)linked.link.period=d;save();box.remove();render();toast(item?"已修改":"工作事项已添加")}catch(err){toast(err.message)}});box.addEventListener("keydown",ev=>{if(ev.key==="Escape"){box.remove();b.focus()}});f.elements.title.focus()},true);;render();
 })();
