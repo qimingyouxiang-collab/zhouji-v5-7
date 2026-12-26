@@ -241,6 +241,32 @@ html{background:var(--paper)}body{background:linear-gradient(145deg,#f0f5fd 0%,#
 .text-backup-area h3{font-size:15px;color:#304c90;margin:0 0 7px}
 .text-backup-area textarea{width:100%;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5;resize:vertical;min-height:130px;word-break:break-all}
 .text-backup-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+/* v5.8 week cells and day detail */
+.cell-panel{position:relative;min-height:52px}
+.cell.is-empty .cell-panel{border:1px solid #e0e7f3;background:#fff;min-height:52px}
+.v58-cell-add{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color:#90a1c0;cursor:pointer}
+.v58-cell-add span{position:absolute;right:4px;bottom:1px;font-size:17px;line-height:1;opacity:0}
+.cell-panel:hover .v58-cell-add span,.v58-cell-add:focus-visible span{opacity:.65}
+.v58-cell-add:focus-visible{outline:2px solid #12665d;outline-offset:-2px}
+.cell-list{position:relative;z-index:1;pointer-events:none}
+.cell-list .event{pointer-events:auto}
+.v58-more{position:relative;z-index:2;align-self:flex-start;border:0;background:transparent;color:#586c72;font-size:11px;padding:2px 4px;cursor:pointer}
+.v58-mobile-more{display:none}
+[data-v58-day]{cursor:pointer}
+[data-v58-day]:focus-visible{outline:2px solid #12665d;outline-offset:-2px}
+.mobile-day-row .v58-mobile-more{display:block}
+.mobile-day-row .v58-desktop-more{display:none}
+.mobile-day-row .v58-cell-add span{opacity:.35}
+.mobile-day-row .event-title{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mobile-day-row .event-detail{font-size:12px;line-height:1.25}
+.v58-day{width:min(720px,calc(100vw - 32px));max-height:85vh;display:flex;flex-direction:column}
+.v58-day .dialog-body{overflow:auto}
+.v58-period{border-bottom:1px solid #e5eaf1;padding:8px 0}
+.v58-period-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v58-period-head h4{margin:0}
+.v58-day-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+@media(max-width:700px){.v58-overlay{align-items:flex-end}.v58-day{width:100%;max-height:85vh;border-radius:16px 16px 0 0}}
+@media print{.cell-list .event:nth-child(n){display:block!important}.v58-cell-add,.v58-more{display:none!important}}
 </style><style id="v3-last-polish">
 @media(max-width:530px){
  .week-heading .eyebrow{display:none}
@@ -351,6 +377,31 @@ html{background:var(--paper)}body{background:linear-gradient(145deg,#f0f5fd 0%,#
 @media print{.schedule-mobile{display:none!important}.schedule-desktop{display:block!important}}
 .work-add{display:grid;grid-template-columns:minmax(130px,1fr) 150px 120px 110px auto;gap:6px;padding:10px 14px}.work-add .control{min-width:0}.work-hint{margin:0 14px 8px}.work-item.overdue{background:#fff0ed;border-left:3px solid #d65d4e}.work-item.today{background:#fff8e6;border-left:3px solid #dba542}.work-item.upcoming:has(.check-meta){border-left:3px solid #d8e0eb}@media(max-width:650px){.work-add{grid-template-columns:minmax(0,1fr) 120px auto}.work-add #work-title{grid-column:1/-1}.work-add .work-rule{width:100%}.work-add button{grid-column:3;grid-row:2}.work-hint{font-size:10px}}
 .work-add{grid-template-columns:minmax(130px,1fr) 145px 105px 120px 110px auto}@media(max-width:650px){.work-add{grid-template-columns:repeat(2,minmax(0,1fr))}.work-add #work-title{grid-column:1/-1}.work-add button{grid-column:auto;grid-row:auto}}
+
+.v58-work-group h3{font-size:14px;margin:20px 0 8px;color:#586c72}.v58-action-more{position:relative;margin-left:auto;flex:none}.v58-action-more>summary{list-style:none;cursor:pointer;padding:8px;color:#586c72}.v58-action-more>summary::-webkit-details-marker{display:none}.v58-action-more .check-actions{position:absolute;right:0;z-index:5;display:flex;white-space:nowrap;background:#fff;padding:8px;border:1px solid #d7e1e3;border-radius:8px;box-shadow:0 8px 24px #0002}.v58-work-overlay{position:fixed;inset:0;z-index:9999;background:#102f3580;display:flex;align-items:center;justify-content:center;padding:16px}.v58-work-form{box-sizing:border-box;width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:16px;padding:24px;color:#192f35;box-shadow:0 12px 40px #0003}.v58-work-form h2{margin:0 0 16px}.v58-work-form label{display:grid;gap:6px;margin:12px 0;font-size:14px}.v58-work-form label[hidden]{display:none}.v58-work-form input,.v58-work-form select{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #d7e1e3;border-radius:8px;padding:8px;font:inherit;color:inherit;background:#fff}.v58-next{color:#586c72;font-size:13px}.v58-form-actions{display:flex;justify-content:flex-end;gap:8px}.v58-form-actions button{min-height:42px;padding:8px 18px}@media(max-width:700px){.v58-work-overlay{align-items:flex-end;padding:0}.v58-work-form{width:100%;max-height:90vh;border-radius:16px 16px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}}
+@media(max-width:760px){.week-tools{flex-wrap:wrap}.week-tools-end{display:flex!important;width:100%;justify-content:flex-start}.week-summary{display:flex!important;flex-wrap:wrap;white-space:normal;font-size:12px;gap:4px}}</style>
+<style id="week-fixed-slot-layout">
+/* One fixed grid cell per time slot, with every activity sharing its space equally. */
+.desktop-slot-row{height:clamp(130px,calc((100dvh - 235px)/4),210px);min-height:0}
+.desktop-slot-row>.cell,.mobile-day-row>.cell{height:100%;min-height:0!important;box-sizing:border-box}
+.schedule-mobile .cell-panel,.schedule-desktop .cell-panel{height:100%;min-height:0!important;box-sizing:border-box}
+.schedule-mobile .cell-list,.schedule-desktop .cell-list{display:grid;grid-template-rows:repeat(var(--item-count),minmax(0,1fr));flex:1 1 auto;min-height:0;gap:1px;padding:2px;overflow:hidden}
+.schedule-mobile .cell-list:empty,.schedule-desktop .cell-list:empty{display:none}
+.schedule-mobile .cell-list .event,.schedule-desktop .cell-list .event{display:block!important;height:100%!important;min-height:0!important;box-sizing:border-box;overflow:hidden;padding:0 2px}
+.schedule-mobile .event-main,.schedule-desktop .event-main{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:0!important;padding:0}
+.schedule-mobile .event-title,.schedule-desktop .event-title{min-height:0;line-height:1.1;white-space:nowrap;overflow:hidden}
+.schedule-mobile .event-title-text,.schedule-desktop .event-title-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell[data-count]:not([data-count="0"]):not([data-count="1"]):not([data-count="2"]) .event-detail{display:none}
+.cell[data-count]:not([data-count="0"]):not([data-count="1"]) .event-title{font-size:var(--dense-font)}
+.cell[data-count]:not([data-count="0"]):not([data-count="1"]) .event-quick{width:12px;height:12px;top:50%;right:0;transform:translateY(-50%);font-size:9px;line-height:1}
+.cell[data-count]:not([data-count="0"]):not([data-count="1"]) .event-top{padding-right:13px}
+@media(max-width:850px){
+  .mobile-day-row{height:clamp(70px,calc((100dvh - 245px)/7),90px);min-height:0}
+  .mobile-day-row .cell{padding:2px}
+  .mobile-day-row .event-title{display:flex;-webkit-line-clamp:unset;-webkit-box-orient:initial;font-size:11px;line-height:1.1}
+  .mobile-day-row .event-detail{font-size:9px;line-height:1.1;margin-top:1px}
+  .mobile-day-row .event-cat-icon{width:11px;height:11px;min-width:11px;margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -483,7 +534,7 @@ function renderWeek(){
  return `<section class="paper week-paper">
  <div class="bar week-bar"><div class="date-nav"><button class="btn icon nav-arrow" data-action="week-prev" title="上一周" aria-label="上一周">‹</button><div class="date-range">${fmtRange()}</div><span class="week-count">${weekAnchor.getFullYear()}年第${isoWeekNumber(weekAnchor)}周</span><button class="btn icon nav-arrow" data-action="week-next" title="下一周" aria-label="下一周">›</button></div></div>
  <div class="week-tools"><div class="seg quick-weeks">${[[-1,'上周'],[0,'本周'],[1,'下周'],[2,'下下周']].map(([o,n])=>`<button class="${preset===String(o)?'selected':''}" data-action="preset" data-offset="${o}">${n}</button>`).join('')}</div>
- <div class="week-tools-end"><span class="week-summary"><b>${plans}</b>项计划 <i></i><b>${records.length}</b>次完成 <i></i><b>${dur(total)}</b>实际</span><button class="btn small print-btn" data-action="print">打印</button></div></div>
+ <div class="week-tools-end"><span class="week-summary"><b>${plans}</b>项计划 <i></i><b>${records.filter(e=>e.status==='done').length}</b>次完成 <i></i><b>${records.filter(e=>e.status==='partial').length}</b>次部分完成 <i></i><b>${entries.filter(e=>e.plan&&!e.actual&&e.status!=='skipped'&&e.status!=='partial'&&e.date<iso(new Date())).length}</b>待记录 <i></i><b>${entries.filter(e=>e.plan&&!e.actual&&e.status!=='skipped'&&e.status!=='partial'&&e.date>=iso(new Date())).length}</b>未进行 <i></i><b>${dur(total)}</b>实际</span><button class="btn small print-btn" data-action="print">打印</button></div></div>
  <div class="schedule-mobile"><div class="mobile-slot-head"><div></div>${SLOTS.map(slot=>`<div>${SLOT_NAMES[slot]}</div>`).join('')}</div>${weekDates().map((date,i)=>{const today=date===iso(new Date());
  const dateItems=db.entries.filter(e=>e.date===date),count=dateItems.filter(e=>e.actual).length;
  return `<div class="mobile-day-row ${today?'is-today':''}">
@@ -493,11 +544,40 @@ function renderWeek(){
  <div class="legend"><span><i class="dot plan"></i>计划中</span><span><i class="dot done"></i>已完成</span></div></section>`
 }
 function renderCell(date,slot){
- const e=db.entries.filter(x=>x.date===date&&x.slot===slot).sort((a,b)=>(a.plan?.start||a.actual?.start||'99:99').localeCompare(b.plan?.start||b.actual?.start||'99:99'));
- const empty=!e.length;
- const all=e.map(renderEvent);
- return `<div class="cell ${empty?'is-empty':''}"><div class="cell-panel"><div class="cell-list">${all.join('')}</div><button class="cell-add" data-action="new-cell" data-date="${date}" data-slot="${slot}" aria-label="添加${date}${SLOT_NAMES[slot]}的活动" title="添加${date}${SLOT_NAMES[slot]}的活动"><span class="add-symbol">＋</span></button></div></div>`;
+  const entries=db.entries.filter(x=>x.date===date&&x.slot===slot).sort((a,b)=>(a.plan?.start||a.actual?.start||'99:99').localeCompare(b.plan?.start||b.actual?.start||'99:99'));
+  const label=`添加${date}${SLOT_NAMES[slot]}的活动`;
+  return `<div class="cell ${entries.length?'':'is-empty'}" data-count="${entries.length}" style="--item-count:${entries.length||1};--dense-font:${Math.max(6,Math.min(11,Math.floor(58/Math.max(1,entries.length))))}px"><div class="cell-panel"><button class="v58-cell-add" data-action="new-cell" data-date="${date}" data-slot="${slot}" aria-label="${label}" title="${label}"><span aria-hidden="true">+</span></button><div class="cell-list">${entries.map(renderEvent).join('')}</div></div></div>`;
 }
+let v58DayTrigger=null;
+function closeDayView(){
+  document.getElementById('modal-root').innerHTML='';
+  if(v58DayTrigger?.isConnected)v58DayTrigger.focus();
+  v58DayTrigger=null;
+}
+function openDayView(date,trigger){
+  if(!validDate(date))return;
+  if(trigger)v58DayTrigger=trigger;
+  const groups=SLOTS.map(slot=>{
+    const entries=db.entries.filter(x=>x.date===date&&x.slot===slot).sort((a,b)=>(a.plan?.start||a.actual?.start||'99:99').localeCompare(b.plan?.start||b.actual?.start||'99:99'));
+    return `<section class="v58-period"><div class="v58-period-head"><h4>${SLOT_NAMES[slot]}</h4><button class="btn small" data-action="new-cell" data-date="${date}" data-slot="${slot}">添加</button></div><div class="v58-day-list">${entries.map(renderEvent).join('')||'<p>暂无活动</p>'}</div></section>`;
+  }).join('');
+  const root=document.getElementById('modal-root');
+  root.innerHTML=`<div class="overlay v58-overlay"><div class="dialog v58-day" role="dialog" aria-modal="true" aria-label="${date}的日程"><div class="dialog-head"><h3>${date} 的日程</h3><button class="x-btn" data-v58-close aria-label="关闭">×</button></div><div class="dialog-body">${groups}</div></div></div>`;
+  const overlay=root.querySelector('.v58-overlay');
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closeDayView();});
+  overlay.addEventListener('click',e=>{if(e.target.closest('[data-action="quick-done"]'))setTimeout(()=>{if(root.querySelector('.v58-day'))openDayView(date,null);},0);});
+  root.querySelector('[data-v58-close]').focus();
+}
+const v58Render=render;
+render=function(){
+  v58Render();
+  if(page!=='week')return;
+  const dates=weekDates();
+  document.querySelectorAll('.mobile-day-row .day').forEach((el,i)=>{el.dataset.v58Day=dates[i];el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',dates[i]+'的全部日程');});
+  document.querySelectorAll('.desktop-date').forEach((el,i)=>{el.dataset.v58Day=dates[i];el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',dates[i]+'的全部日程');});
+};
+document.addEventListener('click',e=>{const close=e.target.closest('[data-v58-close]');if(close){e.preventDefault();e.stopPropagation();closeDayView();return;}const day=e.target.closest('[data-v58-day]');if(day){e.preventDefault();e.stopPropagation();openDayView(day.dataset.v58Day,day);}},true);
+document.addEventListener('keydown',e=>{const day=e.target.closest('[data-v58-day]');if(day&&day.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDayView(day.dataset.v58Day,day);}if(e.key==='Escape'&&document.querySelector('.v58-day'))closeDayView();});
 function eventHeight(minutes){return Math.min(72,46+Math.round(Math.max(0,Number(minutes)||0)*.18))}
 function renderEvent(e){
  const r=e.actual||e.plan,c=catById(r.categoryId),hasPlan=!!e.plan,hasActual=!!e.actual;
@@ -697,6 +777,8 @@ if('serviceWorker'in navigator&&!isInstalledWebView())navigator.serviceWorker.re
 if(memoryOnly)toast('请通过导出 JSON 定期保存数据');
 // Basic storage availability check prevents silent data loss on restricted file:// browsers.
 try{const test=KEY+'-test';localStorage.setItem(test,'1');localStorage.removeItem(test)}catch{memoryOnly=true;toast('⚠️ 当前浏览器禁止本地存储，请使用其他浏览器或及时备份')}
+
+function v58Local(s){const d=new Date(s),p=n=>String(n).padStart(2,"0");return Number.isNaN(d.getTime())?s.slice(0,10):`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};const v58WorkNames={once:"仅一次",daily:"每天",weekly:"每周",monthly:"每月",monthEnd:"每月最后一天",yearly:"每年"}; renderWork=function(){const today=v58Local(new Date().toISOString()),items=db.workItems||[],active=items.filter(x=>!x.completed).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||"99:99").localeCompare(b.time||"99:99")||a.order-b.order),history=items.flatMap(x=>x.history.map(h=>({...h,title:x.title}))).sort((a,b)=>b.completedAt.localeCompare(a.completedAt));const row=x=>{const state=ZhoujiWork.status(x,today);return `<div class="check-item work-item ${state}"><button class="check-done" data-action="work-complete" data-id="${escapeHtml(x.id)}" aria-label="完成 ${escapeHtml(x.title)}">✓</button><div><div class="check-title">${escapeHtml(x.title)}</div><div class="check-meta">${escapeHtml(x.due)} · ${v58WorkNames[x.repeat.kind]} ${state==="overdue"?"· 已逾期":state==="today"?"· 今日到期":x.due<=v58Local(addDays(new Date(),3).toISOString())?"· 即将到期":""}</div></div><details class="v58-action-more"><summary>更多</summary><div class="check-actions"><button data-action="work-edit" data-id="${escapeHtml(x.id)}">编辑</button><button data-action="work-delete" data-id="${escapeHtml(x.id)}">删除</button></div></details></div>`};const groups=[["已逾期",active.filter(x=>x.due<today)],["今天",active.filter(x=>x.due===today)],["接下来",active.filter(x=>x.due>today)]];return `<section class="paper list-page work-page"><div class="list-head"><h2>工作事项</h2><button class="btn primary" data-action="work-new">新建工作</button></div>${active.length?groups.map(([n,a])=>a.length?`<section class="v58-work-group"><h3>${n} <small>${a.length}</small></h3><div class="check-items">${a.map(row).join("")}</div></section>`:"").join(""):`<div class="check-empty">没有待完成工作事项</div>`}<details class="completed-group"><summary>历史完成记录 ${history.length} 条</summary>${history.map(h=>`<div class="check-item"><div><div class="check-title">${escapeHtml(h.title)}</div><div class="check-meta">应完成 ${escapeHtml(h.due)} · 实际 ${escapeHtml(v58Local(h.completedAt))}</div></div></div>`).join("")}</details></section>`};const v58OldChecklist=renderChecklist;renderChecklist=function(type){return v58OldChecklist(type).replace(/<div class="check-actions">([\s\S]*?)<\/div>/g,(_,a)=>`<details class="v58-action-more"><summary>更多</summary><div class="check-actions">${a}</div></details>`)};document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||!["work-new","work-edit"].includes(b.dataset.action))return;e.preventDefault();e.stopImmediatePropagation();const item=b.dataset.action==="work-edit"?(db.workItems||[]).find(x=>x.id===b.dataset.id):null;if(b.dataset.action==="work-edit"&&!item)return;const v=x=>escapeHtml(x||""),kind=item?.repeat?.kind||"once";const box=document.createElement("div");box.className="v58-work-overlay";box.innerHTML=`<form class="v58-work-form" role="dialog" aria-modal="true" aria-label="${item?"编辑":"新建"}工作"><h2>${item?"编辑":"新建"}工作</h2><label>工作名称<input name="title" maxlength="200" required value="${v(item?.title)}"></label><label>首次日期<input name="due" type="date" required value="${v(item?.due||v58Local(new Date().toISOString()))}"></label><label>具体时间（可不设）<input name="time" type="time" value="${v(item?.time)}"></label><label>重复规则<select name="kind">${Object.entries(v58WorkNames).map(([k,n])=>`<option value="${k}" ${k===kind?"selected":""}>${n}</option>`).join("")}</select></label><label class="v58-weekday">星期<select name="weekday">${["一","二","三","四","五","六","日"].map((n,i)=>`<option value="${i+1}" ${item?.repeat?.weekday===i+1?"selected":""}>周${n}</option>`).join("")}</select></label><label class="v58-monthday">每月几号<input name="monthday" type="number" min="1" max="31" value="${item?.repeat?.day||1}"></label><p class="v58-next"></p><div class="v58-form-actions"><button type="button" class="v58-cancel">取消</button><button class="btn primary" type="submit">保存</button></div></form>`;document.body.appendChild(box);const f=box.querySelector("form"),weekly=box.querySelector(".v58-weekday"),monthly=box.querySelector(".v58-monthday");const update=()=>{const k=f.elements.kind.value;weekly.hidden=k!=="weekly";monthly.hidden=k!=="monthly";try{const r=workRule(k,f.elements.due.value,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value);box.querySelector(".v58-next").textContent=k==="once"?"":("下次日期："+ZhoujiWork.nextDue(f.elements.due.value,r))}catch(_){box.querySelector(".v58-next").textContent=""}};f.addEventListener("change",update);update();box.addEventListener("click",ev=>{if(ev.target===box||ev.target.closest(".v58-cancel")){box.remove();b.focus()}});f.addEventListener("submit",ev=>{ev.preventDefault();try{const k=f.elements.kind.value,d=f.elements.due.value,r=workRule(k,d,k==="weekly"?f.elements.weekday.value:f.elements.monthday.value),t=f.elements.title.value,clock=f.elements.time.value;db.workItems=item?ZhoujiWork.edit(db.workItems,item.id,t,d,r,clock):ZhoujiWork.add(db.workItems,t,d,r,uid(),undefined,clock);save();box.remove();render();toast(item?"已修改":"工作事项已添加")}catch(err){toast(err.message)}});box.addEventListener("keydown",ev=>{if(ev.key==="Escape"){box.remove();b.focus()}});f.elements.title.focus()},true);;render();
 })();
 </script>
 </body>
