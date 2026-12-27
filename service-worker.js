@@ -1,4 +1,4 @@
-const CACHE='zhouji-shell-v16';
+const CACHE='zhouji-shell-v17';
 const SHELL=['./','./index.html','./sync-config.js','./checklist-core.js','./work-core.js','./sync-core.js','./supabase-rest.js','./sync-runtime.js','./snapshots.js','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('zhouji-shell-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
